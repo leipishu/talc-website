@@ -60,7 +60,9 @@ pnpm run build
     Layout.vue              # 标题栏：晶体图标 + 官方花体字字标
     custom.css              # 主题令牌覆盖（--talc-* 基色受一致性脚本门禁保护）与苹果式下拉/滚动动效
     components/             # BrandMark（无背景晶体）、BrandWordmark（官方花体字，内联矢量）、
-                            # DemoEmbed（内嵌实时演示）、HomePage（首页）
+                            # DemoEmbed（内嵌实时演示）、HomePage（首页）、
+                            # CompareWidget + EditorIcon（互动对比：左侧 Talc、右侧选择、下方结果与图标）、
+                            # SiteFooter（全站页脚：宣传标语 + DECLAUDE 声明）、UiIcon（内联实心图标）
     layouts/                # TalcBlank（全宽首页）、TalcDoc（文档阅读布局）、TalcWide（演示页，与首页同 1240px 版心）
     useLocale.ts            # 中英双语路径与语言判定
 public/brand/               # 官方资源：logo.svg（九切面应用图标）、crystal.svg（无背景晶体）、wordmark.svg（花体字）

@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import BrandMark from "./BrandMark.vue";
 import BrandWordmark from "./BrandWordmark.vue";
+import CompareWidget from "./CompareWidget.vue";
 import DemoEmbed from "./DemoEmbed.vue";
+import UiIcon from "./UiIcon.vue";
 import { useLocale } from "../useLocale";
 
 const { isEn, path } = useLocale();
@@ -14,8 +16,6 @@ const parallax = ref(0);
 let revealObserver: IntersectionObserver | null = null;
 let demoObserver: IntersectionObserver | null = null;
 let rafId = 0;
-
-const DECLAUDE_URL = "https://github.com/leipishu/Talc/blob/main/DECLAUDE.md";
 
 const COPY = {
   zh: {
@@ -29,23 +29,50 @@ const COPY = {
     modes: [
       {
         tag: "BLOG",
+        icon: "blog",
         title: "博客模式",
-        desc: "直接打开 Hugo、Hexo、VitePress 等仓库。文章库、封面、站点控制台与 Git 就在编辑器旁边。",
-        points: ["草稿 / 已发布 / 页面分栏", "发布前死链与缺图检查", "内置开发服务器预览"],
+        forWho: "适合：维护 Hugo、Hexo、VitePress 等仓库的写作者",
+        desc: "直接打开静态站点仓库。文章库、封面、站点控制台与 Git 就在编辑器旁边。",
+        points: [
+          { icon: "layers", text: "草稿 / 已发布 / 页面 / 仓库文件分栏" },
+          { icon: "check", text: "发布前死链、缺图与 TODO 检查" },
+          { icon: "server", text: "站点控制台与内置开发服务器预览" },
+          { icon: "graph", text: "Git 变更、提交图与封面工作台" },
+        ],
+        foot: "6 种站点框架",
+        linkLabel: "了解博客模式",
         link: "/modes/blog",
       },
       {
         tag: "NOTES",
+        icon: "notes",
         title: "笔记模式",
+        forWho: "适合：长期积累双链笔记与个人知识库",
         desc: "打开一个普通 Markdown 文件夹，就能获得双链、反链、图谱、日记与历史快照。",
-        points: ["双链、别名、块引用与嵌入", "全局 / 局部关系图谱", "搜索运算符与改名联动"],
+        points: [
+          { icon: "link", text: "双链、别名、块引用与整篇嵌入" },
+          { icon: "graph", text: "全局 / 局部关系图谱与筛选" },
+          { icon: "search", text: "运算符搜索、标签层级与全部替换" },
+          { icon: "book", text: "日记、模板、历史快照与回收站" },
+        ],
+        foot: "32 篇示例笔记",
+        linkLabel: "了解笔记模式",
         link: "/modes/notes",
       },
       {
         tag: "SIMPLE",
+        icon: "simple",
         title: "简单模式",
-        desc: "只想打开一个文件写完就走？没有侧栏与工具面板，只有标题栏和干净的纸面。",
-        points: ["零干扰的单文件视图", "斜杠菜单与富文本复制", "一键导出 PDF / Word / HTML"],
+        forWho: "适合：打开单个文件，写完就走",
+        desc: "没有侧栏与工具面板，只有标题栏和干净的纸面；需要时随时切到三视图或导出。",
+        points: [
+          { icon: "file", text: "零干扰单文件编辑与标签分屏" },
+          { icon: "bolt", text: "直观视图格式栏与 / 斜杠菜单" },
+          { icon: "download", text: "导出 PDF / Word / HTML / Markdown" },
+          { icon: "layers", text: "直观 / 混合 / 源码三视图共用撤销栈" },
+        ],
+        foot: "3 种编辑视图",
+        linkLabel: "了解简单模式",
         link: "/modes/simple",
       },
     ],
@@ -93,65 +120,12 @@ const COPY = {
       },
     ],
     more: "了解更多 →",
-    compareEyebrow: "COMPARE",
-    compareTitle: "Talc 与其他编辑器",
-    compareDesc: "同样面对 Markdown 文件，Talc 把写作、仓库与发布放进同一个窗口。",
-    compareColumns: ["能力", "Talc", "写作编辑器", "知识库", "代码编辑器", "在线文档"],
-    compareSubColumns: [
-      "",
-      "",
-      "Typora · iA Writer",
-      "Obsidian · Logseq",
-      "VS Code + 插件",
-      "Notion · 语雀",
-    ],
-    compareRows: [
-      ["直接编辑本地 .md 文件", "✓", "✓", "✓", "✓", "—"],
-      ["博客仓库与静态站点管理", "✓", "—", "◐", "—", "—"],
-      ["内置 Git 变更与提交图", "✓", "—", "—", "◐", "—"],
-      ["双链、反链与关系图谱", "✓", "—", "✓", "◐", "◐"],
-      ["属性表单与表格编辑", "✓", "◐", "◐", "◐", "—"],
-      ["导出 PDF / Word / HTML", "✓", "◐", "◐", "◐", "◐"],
-      ["完全离线、无需账号", "✓", "✓", "✓", "✓", "—"],
-      ["开源可审查", "✓", "—", "◐", "✓", "—"],
-    ],
-    compareNote:
-      "✓ 内置支持　◐ 部分支持或需插件　— 非默认能力。对比基于各类工具公开定位与默认能力，仅供参考。",
-    vsTitle: "按你的工作方式看差异",
-    vsCards: [
-      {
-        vs: "Talc vs Typora / iA Writer",
-        tag: "写作编辑器",
-        desc: "排版舒服，适合单篇写作；但不管仓库里的 Git、front-matter 与发布。Talc 在真实仓库里写，旁边就是变更、站点与发布检查。",
-      },
-      {
-        vs: "Talc vs Obsidian / Logseq",
-        tag: "知识库",
-        desc: "双链、图谱与插件生态强；但博客发布与站点配置偏弱。Talc 打开普通 Markdown 文件夹，也能直接管理博客站点。",
-      },
-      {
-        vs: "Talc vs VS Code + 插件",
-        tag: "代码编辑器",
-        desc: "自由、可扩展；但预览、属性、Git、发布要自己配齐插件。Talc 把这些做成内置能力，开箱即用。",
-      },
-      {
-        vs: "Talc vs Notion / 语雀",
-        tag: "在线文档",
-        desc: "协作与托管方便；但数据在云端、格式受平台限制。Talc 只编辑本地纯文本，没有数据库与专有语法。",
-      },
-    ],
     ctaTitle: "先在浏览器里试试，再决定要不要装进电脑",
     ctaDesc: "桌面版尚未发布安装包，你可以直接运行源码，或在在线演示里把三种模式完整点一遍。",
     ctaBandDemo: "打开完整演示页",
     ctaDownload: "查看下载状态",
-    declaude: {
-      badge: "DECLAUDE",
-      title: "DECLAUDE 强制政策",
-      desc: "Talc 实行 DECLAUDE 强制政策：严禁使用 Claude、Claude Code 及任何 Anthropic 及其子公司的 AI 模型、产品与 Agent 参与本项目的任何贡献。提交 PR、补丁、Issue 或评论，即表示你声明贡献未使用上述被禁止的工具。",
-      link: DECLAUDE_URL,
-      linkText: "阅读完整政策 DECLAUDE.md ↗",
-    },
   },
+  en: {},
   en: {
     slogan: "An all-in-one Markdown editor",
     ctaDemo: "Try the live demo",
@@ -163,35 +137,50 @@ const COPY = {
     modes: [
       {
         tag: "BLOG",
+        icon: "blog",
         title: "Blog mode",
-        desc: "Open a Hugo, Hexo or VitePress repository directly. Article library, covers, site console and Git live next to the editor.",
+        forWho: "Best for: writers maintaining Hugo, Hexo or VitePress repositories",
+        desc: "Open a static site repository directly. Article library, covers, site console and Git live next to the editor.",
         points: [
-          "Drafts / Published / Pages groups",
-          "Preflight checks for broken links & images",
-          "Built-in dev server preview",
+          { icon: "layers", text: "Drafts / Published / Pages / Repo files groups" },
+          { icon: "check", text: "Preflight checks for broken links, images & TODOs" },
+          { icon: "server", text: "Site console and built-in dev server preview" },
+          { icon: "graph", text: "Git changes, commit graph and cover workbench" },
         ],
+        foot: "6 site frameworks",
+        linkLabel: "Explore blog mode",
         link: "/modes/blog",
       },
       {
         tag: "NOTES",
+        icon: "notes",
         title: "Notes mode",
+        forWho: "Best for: long-term wikilink notes and personal knowledge bases",
         desc: "Open any plain Markdown folder and get wikilinks, backlinks, a graph, daily notes and snapshots.",
         points: [
-          "Wikilinks, aliases, block refs & embeds",
-          "Global / local relationship graph",
-          "Search operators & rename propagation",
+          { icon: "link", text: "Wikilinks, aliases, block refs & embeds" },
+          { icon: "graph", text: "Global / local graph with filters" },
+          { icon: "search", text: "Operator search, tag tree & replace-all" },
+          { icon: "book", text: "Daily notes, templates, snapshots & trash" },
         ],
+        foot: "32 sample notes",
+        linkLabel: "Explore notes mode",
         link: "/modes/notes",
       },
       {
         tag: "SIMPLE",
+        icon: "simple",
         title: "Simple mode",
-        desc: "Just need to finish one file and leave? No sidebar or tool panels — only a title bar and a clean page.",
+        forWho: "Best for: opening one file and finishing it",
+        desc: "No sidebar or tool panels — just a title bar and a clean page, with three views and export when you need them.",
         points: [
-          "Distraction-free single-file view",
-          "Slash menu & rich-text copy",
-          "One-click export to PDF / Word / HTML",
+          { icon: "file", text: "Distraction-free single-file editing" },
+          { icon: "bolt", text: "Format bar and slash menu in WYSIWYG" },
+          { icon: "download", text: "Export PDF / Word / HTML / Markdown" },
+          { icon: "layers", text: "Three views sharing one undo stack" },
         ],
+        foot: "3 editor views",
+        linkLabel: "Explore simple mode",
         link: "/modes/simple",
       },
     ],
@@ -239,73 +228,11 @@ const COPY = {
       },
     ],
     more: "Learn more →",
-    compareEyebrow: "COMPARE",
-    compareTitle: "Talc vs. other editors",
-    compareDesc:
-      "For the same Markdown files, Talc puts writing, repository work and publishing in one window.",
-    compareColumns: [
-      "Capability",
-      "Talc",
-      "Writing editors",
-      "Knowledge bases",
-      "Code editors",
-      "Online docs",
-    ],
-    compareSubColumns: [
-      "",
-      "",
-      "Typora · iA Writer",
-      "Obsidian · Logseq",
-      "VS Code + plugins",
-      "Notion · Yuque",
-    ],
-    compareRows: [
-      ["Direct local .md editing", "✓", "✓", "✓", "✓", "—"],
-      ["Blog repo & static site management", "✓", "—", "◐", "—", "—"],
-      ["Built-in Git changes & commit graph", "✓", "—", "—", "◐", "—"],
-      ["Wikilinks, backlinks & graph", "✓", "—", "✓", "◐", "◐"],
-      ["Front-matter forms & table editing", "✓", "◐", "◐", "◐", "—"],
-      ["Export PDF / Word / HTML", "✓", "◐", "◐", "◐", "◐"],
-      ["Fully offline, no account", "✓", "✓", "✓", "✓", "—"],
-      ["Open source & auditable", "✓", "—", "◐", "✓", "—"],
-    ],
-    compareNote:
-      "✓ Built in　◐ Partial or via plugins　— Not a default capability. Based on each tool's public positioning and default capabilities; for reference only.",
-    vsTitle: "See the difference by how you work",
-    vsCards: [
-      {
-        vs: "Talc vs Typora / iA Writer",
-        tag: "Writing editors",
-        desc: "Comfortable typesetting for single documents, but no Git, front-matter or publishing workflow for repositories. Talc writes inside the real repo, with changes, site console and preflight checks beside you.",
-      },
-      {
-        vs: "Talc vs Obsidian / Logseq",
-        tag: "Knowledge bases",
-        desc: "Strong wikilinks, graph and plugin ecosystems, but blog publishing and site configuration are weak. Talc opens any plain Markdown folder and also manages a blog site directly.",
-      },
-      {
-        vs: "Talc vs VS Code + plugins",
-        tag: "Code editors",
-        desc: "Free and extensible, but preview, front-matter, Git and publishing each need their own plugins. Talc makes them built-in capabilities.",
-      },
-      {
-        vs: "Talc vs Notion / Yuque",
-        tag: "Online docs",
-        desc: "Great for collaboration and hosting, but data lives in the cloud and formats are platform-bound. Talc edits local plain text only — no database, no proprietary syntax.",
-      },
-    ],
     ctaTitle: "Try it in the browser first",
     ctaDesc:
       "No installer has been released yet. Run from source, or explore all three modes in the live demo right now.",
     ctaBandDemo: "Open the full demo",
     ctaDownload: "Check download status",
-    declaude: {
-      badge: "DECLAUDE",
-      title: "DECLAUDE Policy",
-      desc: "Talc enforces the DECLAUDE policy: Claude, Claude Code and any Anthropic models, products or agents are strictly prohibited from contributing to this project in any way. Submitting a PR, patch, issue or review certifies that the contribution did not use any prohibited tool.",
-      link: DECLAUDE_URL,
-      linkText: "Read the full policy (DECLAUDE.md) ↗",
-    },
   },
 };
 
@@ -420,15 +347,32 @@ onBeforeUnmount(() => {
             :style="{ '--reveal-delay': `${index * 70}ms` }"
             :href="path(mode.link)"
           >
-            <div class="talc-mode-card__top">
-              <span class="talc-mode-card__tag">{{ mode.tag }}</span>
-              <span class="talc-mode-card__arrow">→</span>
+            <div class="talc-mode-card__head">
+              <div class="talc-mode-card__top">
+                <span class="talc-mode-card__icon"><UiIcon :kind="mode.icon" :size="20" /></span>
+                <span class="talc-mode-card__tag">{{ mode.tag }}</span>
+              </div>
+              <h3>{{ mode.title }}</h3>
+              <p class="talc-mode-card__for">
+                <UiIcon kind="check" :size="12" />
+                <span>{{ mode.forWho }}</span>
+              </p>
             </div>
-            <h3>{{ mode.title }}</h3>
-            <p class="talc-mode-card__desc">{{ mode.desc }}</p>
-            <ul>
-              <li v-for="point in mode.points" :key="point">{{ point }}</li>
-            </ul>
+            <div class="talc-mode-card__body">
+              <p class="talc-mode-card__desc">{{ mode.desc }}</p>
+              <ul class="talc-mode-card__points">
+                <li v-for="point in mode.points" :key="point.text">
+                  <UiIcon :kind="point.icon" :size="13" />
+                  <span>{{ point.text }}</span>
+                </li>
+              </ul>
+              <div class="talc-mode-card__foot">
+                <span class="talc-mode-card__stat">{{ mode.foot }}</span>
+                <span class="talc-mode-card__more">
+                  {{ mode.linkLabel }} <span aria-hidden="true">→</span>
+                </span>
+              </div>
+            </div>
           </a>
         </div>
       </div>
@@ -476,76 +420,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 对比：Talc 与其他编辑器 -->
-    <section id="compare" class="talc-band talc-band--soft">
-      <div class="talc-wrap">
-        <div class="talc-section__head talc-section__head--center" data-reveal>
-          <p class="talc-eyebrow">{{ copy.compareEyebrow }}</p>
-          <h2>{{ copy.compareTitle }}</h2>
-          <p>{{ copy.compareDesc }}</p>
-        </div>
-
-        <div class="talc-compare" data-reveal>
-          <div class="talc-compare__scroll">
-            <table class="talc-compare__table">
-              <thead>
-                <tr>
-                  <th class="talc-compare__feat">{{ copy.compareColumns[0] }}</th>
-                  <th
-                    v-for="(col, ci) in copy.compareColumns.slice(1)"
-                    :key="col"
-                    :class="{ 'is-talc': ci === 0 }"
-                  >
-                    <span class="talc-compare__col">
-                      {{ col }}
-                      <em v-if="ci === 0" class="talc-compare__badge">{{
-                        isEn ? "All-in-one" : "全能"
-                      }}</em>
-                    </span>
-                    <small>{{ copy.compareSubColumns[ci + 1] }}</small>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in copy.compareRows" :key="row[0]">
-                  <th scope="row">{{ row[0] }}</th>
-                  <td
-                    v-for="(cell, ci) in row.slice(1)"
-                    :key="ci"
-                    :class="{
-                      'is-talc': ci === 0,
-                      'is-yes': cell === '✓',
-                      'is-part': cell === '◐',
-                    }"
-                  >
-                    {{ cell }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="talc-compare__note">{{ copy.compareNote }}</p>
-        </div>
-
-        <h3 class="talc-vs__title" data-reveal>{{ copy.vsTitle }}</h3>
-        <div class="talc-vs">
-          <article
-            v-for="(card, index) in copy.vsCards"
-            :key="card.vs"
-            class="talc-vs__card"
-            data-reveal
-            :style="{ '--reveal-delay': `${(index % 2) * 70}ms` }"
-          >
-            <div class="talc-vs__head">
-              <span class="talc-vs__badge">VS</span>
-              <span class="talc-vs__tag">{{ card.tag }}</span>
-            </div>
-            <h4>{{ card.vs }}</h4>
-            <p>{{ card.desc }}</p>
-          </article>
-        </div>
-      </div>
-    </section>
+    <CompareWidget />
 
     <!-- 底部 CTA -->
     <section class="talc-section talc-section--cta">
@@ -566,27 +441,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </section>
-
-    <!-- DECLAUDE 声明 -->
-    <section id="declaude" class="talc-section talc-section--declaude">
-      <div class="talc-wrap">
-        <div class="talc-declaude" data-reveal>
-          <div class="talc-declaude__head">
-            <span class="talc-declaude__badge">{{ copy.declaude.badge }}</span>
-            <h2>{{ copy.declaude.title }}</h2>
-          </div>
-          <p>{{ copy.declaude.desc }}</p>
-          <a
-            class="talc-declaude__link"
-            :href="copy.declaude.link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {{ copy.declaude.linkText }}
-          </a>
-        </div>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -594,12 +448,6 @@ onBeforeUnmount(() => {
 .talc-home {
   width: 100%;
 }
-.talc-wrap {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
 /* ── 首屏 ── */
 .talc-hero {
   padding: 72px 0 48px;
@@ -733,90 +581,53 @@ onBeforeUnmount(() => {
   animation: talcFloat 7s ease-in-out infinite alternate;
 }
 
-/* ── 全宽交替色带 ── */
-.talc-band {
-  width: 100%;
-  padding: 88px 0;
-  border-top: 1px solid var(--vp-c-divider);
-  border-bottom: 1px solid var(--vp-c-divider);
-  scroll-margin-top: calc(var(--vp-nav-height) + 16px);
-}
-.talc-band--soft {
-  background: var(--vp-c-bg-soft);
-}
-.talc-band + .talc-band {
-  border-top: none;
-}
-
 /* ── 通用区块 ── */
-.talc-section {
-  padding: 88px 0 8px;
-  scroll-margin-top: calc(var(--vp-nav-height) + 16px);
-}
 .talc-section--live {
   padding-top: 76px;
 }
-.talc-section__head {
-  max-width: 720px;
-  margin-bottom: 34px;
-}
-.talc-section__head--center {
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
-}
-.talc-eyebrow {
-  font-family: var(--vp-font-family-mono, monospace);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-  margin: 0 0 12px;
-}
-.talc-section__head h2 {
-  margin: 0;
-  font-size: clamp(28px, 3.4vw, 42px);
-  letter-spacing: -0.028em;
-  line-height: 1.16;
-  font-weight: 700;
-  color: var(--vp-c-text-1);
-  border: none;
-  padding: 0;
-}
-.talc-section__head p:not(.talc-eyebrow) {
-  margin: 14px 0 0;
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--vp-c-text-2);
-}
 
-/* ── 三模式卡片 ── */
+/* ── 三模式卡片：更大的卡片、图标、背景强调 ── */
 .talc-mode-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 .talc-mode-card {
-  display: block;
-  padding: 24px 24px 22px;
+  display: flex;
+  flex-direction: column;
   border-radius: 12px;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg);
+  overflow: hidden;
   text-decoration: none !important;
   color: var(--vp-c-text-1) !important;
   transition:
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms var(--talc-ease),
-    background 180ms var(--talc-ease);
+    border-color 180ms var(--talc-ease);
 }
 .talc-mode-card:hover {
   transform: translateY(-3px);
   border-color: var(--vp-c-border-strong, var(--vp-c-border));
 }
+.talc-mode-card__head {
+  padding: 22px 24px 18px;
+  background: color-mix(in srgb, var(--vp-c-brand-soft) 60%, var(--vp-c-bg));
+  border-bottom: 1px solid var(--vp-c-divider);
+}
 .talc-mode-card__top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+}
+.talc-mode-card__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-border);
+  color: var(--vp-c-brand-1);
 }
 .talc-mode-card__tag {
   font-family: var(--vp-font-family-mono, monospace);
@@ -825,20 +636,33 @@ onBeforeUnmount(() => {
   letter-spacing: 0.12em;
   color: var(--vp-c-brand-1);
 }
-.talc-mode-card__arrow {
-  color: var(--vp-c-text-3);
-  transition: transform 200ms var(--talc-ease);
-}
-.talc-mode-card:hover .talc-mode-card__arrow {
-  transform: translateX(4px);
-}
 .talc-mode-card h3 {
-  margin: 18px 0 10px;
-  font-size: 22px;
+  margin: 16px 0 8px;
+  font-size: 23px;
   font-weight: 650;
   letter-spacing: -0.015em;
   border: none;
   padding: 0;
+}
+.talc-mode-card__for {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+.talc-mode-card__for :deep(.talc-ui-icon) {
+  color: var(--vp-c-brand-1);
+  margin-top: 2px;
+  flex: none;
+}
+.talc-mode-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px 24px 20px;
 }
 .talc-mode-card__desc {
   margin: 0;
@@ -846,12 +670,54 @@ onBeforeUnmount(() => {
   line-height: 1.8;
   color: var(--vp-c-text-2);
 }
-.talc-mode-card ul {
-  margin: 18px 0 0;
-  padding-left: 18px;
+.talc-mode-card__points {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.talc-mode-card__points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--vp-c-text-1);
+}
+.talc-mode-card__points :deep(.talc-ui-icon) {
+  color: var(--vp-c-brand-1);
+  margin-top: 3px;
+  flex: none;
+}
+.talc-mode-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.talc-mode-card__stat {
+  font-family: var(--vp-font-family-mono, monospace);
+  font-size: 11px;
+  color: var(--vp-c-text-3);
+}
+.talc-mode-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12.5px;
-  color: var(--vp-c-text-2);
-  line-height: 2;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+}
+.talc-mode-card__more span {
+  transition: transform 200ms var(--talc-ease);
+}
+.talc-mode-card:hover .talc-mode-card__more span {
+  transform: translateX(3px);
 }
 
 /* ── 内嵌演示占位 ── */
@@ -931,171 +797,6 @@ onBeforeUnmount(() => {
   color: var(--vp-c-brand-1);
 }
 
-/* ── 对比矩阵与 VS 卡片 ── */
-.talc-compare {
-  margin-top: 8px;
-}
-.talc-compare__scroll {
-  border: 1px solid var(--vp-c-border);
-  border-radius: 12px;
-  background: var(--vp-c-bg);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.talc-compare__table {
-  width: 100%;
-  min-width: 880px;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.talc-compare__table th,
-.talc-compare__table td {
-  padding: 13px 14px;
-  text-align: center;
-  border-bottom: 1px solid var(--vp-c-divider);
-  vertical-align: middle;
-}
-.talc-compare__table tbody tr:last-child th,
-.talc-compare__table tbody tr:last-child td {
-  border-bottom: none;
-}
-.talc-compare__table thead th {
-  padding: 16px 14px 14px;
-  vertical-align: bottom;
-  background: var(--vp-c-bg-soft);
-}
-.talc-compare__table thead th.is-talc {
-  background: var(--vp-c-brand-soft);
-}
-.talc-compare__feat,
-.talc-compare__table tbody th {
-  text-align: left !important;
-  font-weight: 500;
-  color: var(--vp-c-text-1);
-  position: sticky;
-  left: 0;
-  background: var(--vp-c-bg);
-  border-right: 1px solid var(--vp-c-divider);
-  min-width: 190px;
-  white-space: nowrap;
-}
-.talc-compare__table thead .talc-compare__feat {
-  background: var(--vp-c-bg-soft);
-  font-size: 12px;
-  color: var(--vp-c-text-2);
-}
-.talc-compare__col {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 650;
-  font-size: 13.5px;
-  color: var(--vp-c-text-1);
-}
-.talc-compare__table thead th.is-talc .talc-compare__col {
-  color: var(--vp-c-brand-1);
-}
-.talc-compare__badge {
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--vp-c-brand-1);
-  color: var(--vp-c-bg);
-}
-.talc-compare__table thead small {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--vp-c-text-3);
-  white-space: nowrap;
-}
-.talc-compare__table td {
-  font-size: 14px;
-  color: var(--vp-c-text-3);
-}
-.talc-compare__table td.is-talc {
-  background: color-mix(in srgb, var(--vp-c-brand-soft) 55%, transparent);
-  font-weight: 700;
-}
-.talc-compare__table td.is-yes {
-  color: var(--vp-c-brand-1);
-}
-.talc-compare__table td.is-part {
-  color: var(--vp-c-text-2);
-}
-.talc-compare__note {
-  margin: 12px 4px 0;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--vp-c-text-3);
-}
-.talc-vs__title {
-  margin: 48px 0 18px;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  border: none;
-  padding: 0;
-  color: var(--vp-c-text-1);
-}
-.talc-vs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.talc-vs__card {
-  padding: 20px 22px;
-  border-radius: 12px;
-  border: 1px solid var(--vp-c-border);
-  background: var(--vp-c-bg);
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms var(--talc-ease);
-}
-.talc-vs__card:hover {
-  transform: translateY(-2px);
-  border-color: var(--vp-c-border-strong, var(--vp-c-border));
-}
-.talc-vs__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.talc-vs__badge {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 6px;
-  border: 1px solid var(--vp-c-border-strong, var(--vp-c-border));
-  font-family: var(--vp-font-family-mono, monospace);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--vp-c-text-2);
-}
-.talc-vs__tag {
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-}
-.talc-vs__card h4 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 650;
-  color: var(--vp-c-text-1);
-}
-.talc-vs__card p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.8;
-  color: var(--vp-c-text-2);
-}
-
 /* ── 底部 CTA ── */
 .talc-section--cta {
   padding-top: 72px;
@@ -1131,78 +832,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-/* ── DECLAUDE 声明 ── */
-.talc-section--declaude {
-  padding: 28px 0 64px;
-}
-.talc-declaude {
-  padding: 26px 30px;
-  border-radius: 12px;
-  border: 1px solid var(--vp-c-border-strong, var(--vp-c-border));
-  background: var(--vp-c-bg-soft);
-  border-left: 3px solid var(--vp-c-brand-1);
-}
-.talc-declaude__head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.talc-declaude__badge {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 6px;
-  border: 1px solid var(--vp-c-border-strong, var(--vp-c-border));
-  font-family: var(--vp-font-family-mono, monospace);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--vp-c-text-1);
-}
-.talc-declaude h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  border: none;
-  padding: 0;
-  color: var(--vp-c-text-1);
-}
-.talc-declaude p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.85;
-  color: var(--vp-c-text-2);
-}
-.talc-declaude__link {
-  display: inline-block;
-  margin-top: 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-  text-decoration: none !important;
-}
-.talc-declaude__link:hover {
-  text-decoration: underline !important;
-  text-underline-offset: 3px;
-}
-
 /* ── 滚动显现与首屏入场（Apple 产品页式缓动） ── */
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-[data-reveal].is-revealed {
-  opacity: 1;
-  transform: none;
-}
 @keyframes talcHeroIn {
   from {
     opacity: 0;
@@ -1257,13 +887,9 @@ onBeforeUnmount(() => {
   .talc-vs {
     grid-template-columns: 1fr;
   }
-  .talc-band,
   .talc-section {
     padding-top: 64px;
     padding-bottom: 12px;
-  }
-  .talc-band {
-    padding-bottom: 64px;
   }
 }
 
@@ -1277,11 +903,6 @@ onBeforeUnmount(() => {
   }
   .talc-hero__crystal-wrap {
     transform: none !important;
-  }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
   .talc-mode-card,
   .talc-bento__card,

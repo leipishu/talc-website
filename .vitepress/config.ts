@@ -162,10 +162,6 @@ export default defineConfig({
         darkModeSwitchLabel: "主题外观",
         lightModeSwitchTitle: "切换到浅色模式",
         darkModeSwitchTitle: "切换到深色模式",
-        footer: {
-          message: "一个全能的Markdown编辑器 · 开源许可证 MIT OR Apache-2.0",
-          copyright: "© 2026 Talc Contributors",
-        },
         search: {
           provider: "local",
           options: { translations: zhSearchTranslations },
@@ -214,10 +210,6 @@ export default defineConfig({
         darkModeSwitchLabel: "Appearance",
         lightModeSwitchTitle: "Switch to light theme",
         darkModeSwitchTitle: "Switch to dark theme",
-        footer: {
-          message: "An all-in-one Markdown editor · Open source under MIT OR Apache-2.0",
-          copyright: "© 2026 Talc Contributors",
-        },
         search: {
           provider: "local",
           options: { translations: enSearchTranslations },
