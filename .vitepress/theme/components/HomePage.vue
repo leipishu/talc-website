@@ -1,125 +1,258 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import { withBase } from "vitepress";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import BrandMark from "./BrandMark.vue";
+import BrandWordmark from "./BrandWordmark.vue";
 import DemoEmbed from "./DemoEmbed.vue";
+import { useLocale } from "../useLocale";
 
+const { isEn, path } = useLocale();
+const rootRef = ref<HTMLElement | null>(null);
 const liveAnchor = ref<HTMLElement | null>(null);
 const shouldMountDemo = ref(false);
-let observer: IntersectionObserver | null = null;
+let revealObserver: IntersectionObserver | null = null;
+let demoObserver: IntersectionObserver | null = null;
+
+const COPY = {
+  zh: {
+    slogan: "一个全能的Markdown编辑器",
+    ctaDemo: "在线体验 Demo",
+    ctaDocs: "阅读使用文档",
+    facts: [
+      { title: "三种模式 · 三种视图", sub: "各自独立的会话与撤销栈" },
+      { title: "纯本地文件", sub: "不经过云端数据库" },
+      { title: "MIT OR Apache-2.0", sub: "开源可审查" },
+    ],
+    modesEyebrow: "THREE MODES",
+    modesTitle: "三种模式，三种做事的心境",
+    modesDesc:
+      "切换模式时，各自的标签、窗格布局、缓冲区和撤销栈都会原样保留。每个模式最多可以分成四个窗格。",
+    modes: [
+      {
+        tag: "BLOG",
+        title: "博客模式",
+        desc: "直接打开 Hugo、Hexo、VitePress 等仓库。文章库、封面、站点控制台与 Git 就在编辑器旁边。",
+        points: ["草稿 / 已发布 / 页面分栏", "发布前死链与缺图检查", "内置开发服务器预览"],
+        link: "/modes/blog",
+      },
+      {
+        tag: "NOTES",
+        title: "笔记模式",
+        desc: "打开一个普通 Markdown 文件夹，就能获得双链、反链、图谱、日记与历史快照。",
+        points: ["双链、别名、块引用与嵌入", "全局 / 局部关系图谱", "搜索运算符与改名联动"],
+        link: "/modes/notes",
+      },
+      {
+        tag: "SIMPLE",
+        title: "简单模式",
+        desc: "只想打开一个文件写完就走？没有侧栏与工具面板，只有标题栏和干净的纸面。",
+        points: ["零干扰的单文件视图", "斜杠菜单与富文本复制", "一键导出 PDF / Word / HTML"],
+        link: "/modes/simple",
+      },
+    ],
+    demoPlaceholder: "正在准备内嵌实时演示…",
+    featuresEyebrow: "BUILT FOR WRITERS",
+    featuresTitle: "不只是编辑器，是完整的写作流水线",
+    featuresDesc:
+      "从第一行草稿到仓库提交、站点构建与成稿导出，不必在终端、文件管理器和四五个软件之间来回切换。",
+    features: [
+      {
+        title: "三种视图，同一份文件",
+        desc: "源码、混合、直观共用同一个编辑器与撤销栈，切换不改写标记、不丢光标位置。",
+        meta: "Ctrl+E",
+        link: "/modes/views",
+      },
+      {
+        title: "属性表单与可编辑表格",
+        desc: "front-matter 用表单改字段，注释、键序和引号原样保留；Markdown 表格像表格一样编辑。",
+        meta: "TOML / YAML",
+        link: "/features/editing",
+      },
+      {
+        title: "公式、图表与白板",
+        desc: "KaTeX、Mermaid 与 canvas 白板按需加载，支持 MathLive 面板与表单化图表编辑。",
+        meta: "KaTeX · Mermaid",
+        link: "/features/blocks",
+      },
+      {
+        title: "Git 长在写作窗口里",
+        desc: "暂存、并排差异、分支与合并、提交图泳道，以及编辑器里的当前行增删基线提示。",
+        meta: "libgit2 + git",
+        link: "/features/git",
+      },
+      {
+        title: "六种站点框架，一站管理",
+        desc: "识别 Hugo、Hexo、VitePress、VuePress、Docusaurus、Astro，配置表单、主题市场与发布检查内置。",
+        meta: "站点控制台",
+        link: "/features/site",
+      },
+      {
+        title: "把排版好的内容带走",
+        desc: "导出 Markdown、HTML、Word 与 PDF。纸张、页边距、目录、行高、代码高亮都能在预览里调好再导出。",
+        meta: "PDF · DOCX · HTML",
+        link: "/features/export",
+      },
+    ],
+    ctaTitle: "先在浏览器里试试，再决定要不要装进电脑",
+    ctaDesc: "桌面版尚未发布安装包，你可以直接运行源码，或在在线演示里把三种模式完整点一遍。",
+    ctaBandDemo: "打开完整演示页",
+    ctaDownload: "查看下载状态",
+    more: "查看文档 →",
+  },
+  en: {
+    slogan: "An all-in-one Markdown editor",
+    ctaDemo: "Try the live demo",
+    ctaDocs: "Read the docs",
+    facts: [
+      { title: "3 modes · 3 views", sub: "Independent sessions & undo stacks" },
+      { title: "Plain local files", sub: "No cloud database" },
+      { title: "MIT OR Apache-2.0", sub: "Open source & auditable" },
+    ],
+    modesEyebrow: "THREE MODES",
+    modesTitle: "Three modes, three ways to work",
+    modesDesc:
+      "Each mode keeps its own tabs, pane layout, buffers and undo stack when you switch. Up to four panes per mode.",
+    modes: [
+      {
+        tag: "BLOG",
+        title: "Blog mode",
+        desc: "Open a Hugo, Hexo or VitePress repository directly. Article library, covers, site console and Git live next to the editor.",
+        points: [
+          "Drafts / Published / Pages groups",
+          "Preflight checks for broken links & images",
+          "Built-in dev server preview",
+        ],
+        link: "/modes/blog",
+      },
+      {
+        tag: "NOTES",
+        title: "Notes mode",
+        desc: "Open any plain Markdown folder and get wikilinks, backlinks, a graph, daily notes and snapshots.",
+        points: [
+          "Wikilinks, aliases, block refs & embeds",
+          "Global / local relationship graph",
+          "Search operators & rename propagation",
+        ],
+        link: "/modes/notes",
+      },
+      {
+        tag: "SIMPLE",
+        title: "Simple mode",
+        desc: "Just need to finish one file and leave? No sidebar or tool panels — only a title bar and a clean page.",
+        points: [
+          "Distraction-free single-file view",
+          "Slash menu & rich-text copy",
+          "One-click export to PDF / Word / HTML",
+        ],
+        link: "/modes/simple",
+      },
+    ],
+    demoPlaceholder: "Preparing the live demo…",
+    featuresEyebrow: "BUILT FOR WRITERS",
+    featuresTitle: "More than an editor — a complete writing pipeline",
+    featuresDesc:
+      "From the first draft to commits, site builds and finished exports, without juggling a terminal, a file manager and four other apps.",
+    features: [
+      {
+        title: "Three views, one file",
+        desc: "Source, hybrid and WYSIWYG share one editor and undo stack. Switching never rewrites markup or loses your cursor.",
+        meta: "Ctrl+E",
+        link: "/modes/views",
+      },
+      {
+        title: "Front-matter forms & editable tables",
+        desc: "Edit front-matter as a form while comments, key order and quotes stay intact. Edit Markdown tables like real tables.",
+        meta: "TOML / YAML",
+        link: "/features/editing",
+      },
+      {
+        title: "Math, diagrams & canvas",
+        desc: "KaTeX, Mermaid and a canvas whiteboard load on demand, with a MathLive panel and form-based diagram editing.",
+        meta: "KaTeX · Mermaid",
+        link: "/features/blocks",
+      },
+      {
+        title: "Git built into the writing window",
+        desc: "Stage, side-by-side diffs, branches and merges, a commit graph and inline line-level change markers.",
+        meta: "libgit2 + git",
+        link: "/features/git",
+      },
+      {
+        title: "Six site frameworks, one console",
+        desc: "Detects Hugo, Hexo, VitePress, VuePress, Docusaurus and Astro, with config forms, a theme market and preflight checks built in.",
+        meta: "Site console",
+        link: "/features/site",
+      },
+      {
+        title: "Take your writing anywhere",
+        desc: "Export Markdown, HTML, Word and PDF. Tune paper, margins, TOC, line height and code highlighting in the preview first.",
+        meta: "PDF · DOCX · HTML",
+        link: "/features/export",
+      },
+    ],
+    ctaTitle: "Try it in the browser first",
+    ctaDesc:
+      "No installer has been released yet. Run from source, or explore all three modes in the live demo right now.",
+    ctaBandDemo: "Open the full demo",
+    ctaDownload: "Check download status",
+    more: "Read docs →",
+  },
+};
+
+const copy = computed(() => (isEn.value ? COPY.en : COPY.zh));
 
 onMounted(() => {
-  observer = new IntersectionObserver(
+  const root = rootRef.value;
+  if (root && "IntersectionObserver" in window) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            revealObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    root.querySelectorAll("[data-reveal]").forEach((el) => revealObserver?.observe(el));
+  } else {
+    root?.querySelectorAll("[data-reveal]").forEach((el) => el.classList.add("is-revealed"));
+  }
+
+  demoObserver = new IntersectionObserver(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         shouldMountDemo.value = true;
-        observer?.disconnect();
+        demoObserver?.disconnect();
       }
     },
     { rootMargin: "600px 0px" },
   );
-  if (liveAnchor.value) observer.observe(liveAnchor.value);
+  if (liveAnchor.value) demoObserver.observe(liveAnchor.value);
 });
 
-onBeforeUnmount(() => observer?.disconnect());
-
-const modes = [
-  {
-    tag: "BLOG",
-    title: "博客模式",
-    desc: "直接打开 Hugo、Hexo、VitePress 等仓库。文章库、封面、站点控制台与 Git 就在编辑器旁边。",
-    points: ["草稿 / 已发布 / 页面分栏", "发布前死链与缺图检查", "内置开发服务器预览"],
-    link: "/modes/blog",
-    accent: "#6d937a",
-  },
-  {
-    tag: "NOTES",
-    title: "笔记模式",
-    desc: "打开一个普通 Markdown 文件夹，就能获得双链、反链、图谱、日记与历史快照。",
-    points: ["双链、别名、块引用与嵌入", "全局 / 局部关系图谱", "搜索运算符与改名联动"],
-    link: "/modes/notes",
-    accent: "#7e93b5",
-  },
-  {
-    tag: "SIMPLE",
-    title: "简单模式",
-    desc: "只想打开一个文件写完就走？没有侧栏与工具面板，只有标题栏和干净的纸面。",
-    points: ["零干扰的单文件视图", "斜杠菜单与富文本复制", "一键导出 PDF / Word / HTML"],
-    link: "/modes/simple",
-    accent: "#b08d6b",
-  },
-];
-
-const features = [
-  {
-    title: "三种视图，同一份文件",
-    desc: "源码、混合、直观共用同一个编辑器与撤销栈，切换不改写标记、不丢光标位置。",
-    meta: "Ctrl+E",
-    link: "/modes/views",
-    size: "wide",
-  },
-  {
-    title: "属性表单与可编辑表格",
-    desc: "front-matter 用表单改字段，注释、键序和引号原样保留；Markdown 表格像表格一样编辑。",
-    meta: "TOML / YAML",
-    link: "/features/editing",
-  },
-  {
-    title: "公式、图表与白板",
-    desc: "KaTeX、Mermaid 与 canvas 白板按需加载，支持 MathLive 面板与表单化图表编辑。",
-    meta: "KaTeX · Mermaid",
-    link: "/features/blocks",
-  },
-  {
-    title: "Git 长在写作窗口里",
-    desc: "暂存、并排差异、分支与合并、提交图泳道，以及编辑器里的当前行增删基线提示。",
-    meta: "libgit2 + git",
-    link: "/features/git",
-  },
-  {
-    title: "六种站点框架，一站管理",
-    desc: "识别 Hugo、Hexo、VitePress、VuePress、Docusaurus、Astro，配置表单、主题市场与发布检查内置。",
-    meta: "站点控制台",
-    link: "/features/site",
-    size: "wide",
-  },
-  {
-    title: "把排版好的内容带走",
-    desc: "导出 Markdown、HTML、Word 与 PDF。纸张、页边距、目录、行高、代码高亮都能在预览里调好再导出。",
-    meta: "PDF · DOCX · HTML",
-    link: "/features/export",
-  },
-];
+onBeforeUnmount(() => {
+  revealObserver?.disconnect();
+  demoObserver?.disconnect();
+});
 </script>
 
 <template>
-  <div class="talc-home">
+  <div ref="rootRef" class="talc-home">
     <section class="talc-hero">
-      <div class="talc-hero__glow" aria-hidden="true" />
       <div class="talc-hero__inner">
         <div class="talc-hero__copy">
-          <div class="talc-hero__pill">
-            <BrandMark :size="16" />
-            <span>开源 · 本地优先 · MIT OR Apache-2.0</span>
-          </div>
-          <h1 class="talc-hero__title">
-            写博客，记笔记，<br />
-            <span class="talc-hero__title-accent talc-hero__title-line2"
-              >只用一个 Markdown 工作台。</span
-            >
+          <h1 class="talc-hero__brand">
+            <BrandWordmark :height="132" class="talc-hero__wordmark" />
           </h1>
-          <p class="talc-hero__lead">
-            Talc 直接编辑你仓库里的
-            <code>.md</code>
-            文件：三种模式互不干扰，三种视图随心切换，Git、静态站点、导出和双链索引都在同一个窗口里。
-          </p>
+          <p class="talc-hero__slogan">{{ copy.slogan }}</p>
           <div class="talc-hero__actions">
-            <a class="talc-hero__btn talc-hero__btn--primary" :href="withBase('/demo')"
-              >立即在线体验</a
-            >
-            <a class="talc-hero__btn talc-hero__btn--ghost" :href="withBase('/guide/')"
-              >阅读使用文档</a
-            >
+            <a class="talc-hero__btn talc-hero__btn--primary" :href="path('/demo')">
+              {{ copy.ctaDemo }}
+            </a>
+            <a class="talc-hero__btn talc-hero__btn--ghost" :href="path('/guide/')">
+              {{ copy.ctaDocs }}
+            </a>
             <a
               class="talc-hero__btn talc-hero__btn--text"
               href="https://github.com/leipishu/Talc"
@@ -130,75 +263,37 @@ const features = [
             </a>
           </div>
           <ul class="talc-hero__facts">
-            <li><strong>纯本地文件</strong><span>没有云端数据库</span></li>
-            <li><strong>3 模式 × 3 视图</strong><span>独立会话与撤销栈</span></li>
-            <li><strong>Tauri 2 + Rust</strong><span>SolidJS 与 12 个 Rust crate</span></li>
+            <li v-for="fact in copy.facts" :key="fact.title">
+              <strong>{{ fact.title }}</strong>
+              <span>{{ fact.sub }}</span>
+            </li>
           </ul>
         </div>
 
-        <div class="talc-hero__preview" aria-label="Talc 工作台界面示意">
-          <div class="mock-window">
-            <div class="mock-window__bar">
-              <div class="mock-window__dots"><i /><i /><i /></div>
-              <div class="mock-window__brand"><BrandMark :size="14" /> Talc</div>
-              <div class="mock-window__modes">
-                <span class="is-on">博客</span><span>笔记</span><span>简单</span>
-              </div>
-              <div class="mock-window__right">⌘ K</div>
-            </div>
-            <div class="mock-window__body">
-              <div class="mock-window__side">
-                <p class="mock-window__side-label">文章库</p>
-                <div class="mock-item is-active"><i />十五分钟生活圈.md</div>
-                <div class="mock-item"><i />街道界面.md</div>
-                <div class="mock-item"><i />笔记到长文.md</div>
-                <p class="mock-window__side-label">草稿</p>
-                <div class="mock-item is-draft"><i />巷弄里的记忆地图</div>
-                <div class="mock-item is-draft"><i />迁移到本地</div>
-                <p class="mock-window__side-label">Git 变更 · 3</p>
-                <div class="mock-git"><b>M</b> fifteen-minute-city.md</div>
-                <div class="mock-git"><b>M</b> hugo.toml</div>
-                <div class="mock-git"><b>A</b> pocket-park.svg</div>
-              </div>
-              <div class="mock-window__editor">
-                <div class="mock-window__tabs">
-                  <span class="is-on">十五分钟生活圈</span><span>街道界面</span>
-                  <em>源码 ▾</em>
-                </div>
-                <div class="mock-window__content">
-                  <p class="mock-h1">十五分钟生活圈</p>
-                  <p class="mock-p">
-                    一座城市是否宜居，不看地图上的环线，而看一个人下班之后，愿不愿意在附近多走十分钟。
-                  </p>
-                  <div class="mock-quote">十五分钟是时间的上限，不是半径的定律。</div>
-                  <p class="mock-p">
-                    街道的界面比车道更影响脚步：<span class="mock-link">[[城市/街道界面]]</span>
-                    里记录了三种立面的对比。
-                  </p>
-                  <div class="mock-preview-lines"><i /><i /><i /></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="talc-hero__float-card">
-            <span class="talc-dot-ok" /> 发布前检查通过 · 0 错误 0 警告
-          </div>
+        <div class="talc-hero__visual" aria-hidden="true">
+          <div class="talc-hero__halo" />
+          <BrandMark :size="320" class="talc-hero__crystal" />
         </div>
       </div>
     </section>
 
     <section class="talc-section">
-      <div class="talc-section__head">
-        <p class="talc-eyebrow">THREE MODES</p>
-        <h2>三种模式，三种做事的心境</h2>
-        <p>
-          切换模式时，各自的标签、窗格布局、缓冲区和撤销栈都会原样保留。每个模式最多可以分成四个窗格。
-        </p>
+      <div class="talc-section__head" data-reveal>
+        <p class="talc-eyebrow">{{ copy.modesEyebrow }}</p>
+        <h2>{{ copy.modesTitle }}</h2>
+        <p>{{ copy.modesDesc }}</p>
       </div>
       <div class="talc-mode-grid">
-        <a v-for="mode in modes" :key="mode.tag" class="talc-mode-card" :href="withBase(mode.link)">
+        <a
+          v-for="(mode, index) in copy.modes"
+          :key="mode.tag"
+          class="talc-mode-card"
+          data-reveal
+          :style="{ '--reveal-delay': `${index * 70}ms` }"
+          :href="path(mode.link)"
+        >
           <div class="talc-mode-card__top">
-            <span class="talc-mode-card__tag" :style="{ color: mode.accent }">{{ mode.tag }}</span>
+            <span class="talc-mode-card__tag">{{ mode.tag }}</span>
             <span class="talc-mode-card__arrow">→</span>
           </div>
           <h3>{{ mode.title }}</h3>
@@ -210,52 +305,51 @@ const features = [
       </div>
     </section>
 
-    <section ref="liveAnchor" class="talc-section talc-section--live">
+    <section ref="liveAnchor" class="talc-section talc-section--live" data-reveal>
       <ClientOnly>
         <DemoEmbed v-if="shouldMountDemo" full-page-link="/demo" />
         <div v-else class="talc-live-placeholder">
-          <BrandMark :size="32" />
-          <p>正在准备内嵌实时演示…</p>
+          <BrandMark :size="36" />
+          <p>{{ copy.demoPlaceholder }}</p>
         </div>
       </ClientOnly>
     </section>
 
     <section class="talc-section">
-      <div class="talc-section__head">
-        <p class="talc-eyebrow">BUILT FOR WRITERS</p>
-        <h2>不只是编辑器，是完整的写作流水线</h2>
-        <p>
-          从第一行草稿到仓库提交、站点构建与成稿导出，不必在终端、文件管理器和四五个软件之间来回切换。
-        </p>
+      <div class="talc-section__head" data-reveal>
+        <p class="talc-eyebrow">{{ copy.featuresEyebrow }}</p>
+        <h2>{{ copy.featuresTitle }}</h2>
+        <p>{{ copy.featuresDesc }}</p>
       </div>
       <div class="talc-bento">
         <a
-          v-for="item in features"
+          v-for="(item, index) in copy.features"
           :key="item.title"
           class="talc-bento__card"
-          :class="{ 'talc-bento__card--wide': item.size === 'wide' }"
-          :href="withBase(item.link)"
+          data-reveal
+          :style="{ '--reveal-delay': `${(index % 3) * 70}ms` }"
+          :href="path(item.link)"
         >
           <span class="talc-bento__meta">{{ item.meta }}</span>
           <h3>{{ item.title }}</h3>
           <p>{{ item.desc }}</p>
-          <span class="talc-bento__more">查看文档 →</span>
+          <span class="talc-bento__more">{{ copy.more }}</span>
         </a>
       </div>
     </section>
 
-    <section class="talc-cta-band">
+    <section class="talc-cta-band" data-reveal>
       <div>
-        <h2>先在浏览器里试试，再决定要不要装进电脑</h2>
-        <p>桌面版尚未发布安装包，你可以直接运行源码，或在在线演示里把三种模式完整点一遍。</p>
+        <h2>{{ copy.ctaTitle }}</h2>
+        <p>{{ copy.ctaDesc }}</p>
       </div>
       <div class="talc-cta-band__actions">
-        <a class="talc-hero__btn talc-hero__btn--primary" :href="withBase('/demo')"
-          >打开完整演示页</a
-        >
-        <a class="talc-hero__btn talc-hero__btn--ghost" :href="withBase('/download')"
-          >查看下载状态</a
-        >
+        <a class="talc-hero__btn talc-hero__btn--primary" :href="path('/demo')">
+          {{ copy.ctaBandDemo }}
+        </a>
+        <a class="talc-hero__btn talc-hero__btn--ghost" :href="path('/download')">
+          {{ copy.ctaDownload }}
+        </a>
       </div>
     </section>
   </div>
@@ -268,92 +362,68 @@ const features = [
   margin: 0 auto;
   padding: 0 24px 48px;
 }
+
+/* ── 首屏：左侧花体字大标题 + 标语，右侧无背景晶体（全站唯一允许的光晕在晶体背后） ── */
 .talc-hero {
-  position: relative;
-  padding: 72px 0 56px;
-}
-.talc-hero__glow {
-  position: absolute;
-  top: -60px;
-  left: -10%;
-  right: 10%;
-  height: 420px;
-  background: radial-gradient(ellipse at 30% 40%, rgba(94, 122, 102, 0.2), transparent 65%);
-  pointer-events: none;
-  z-index: -1;
+  padding: 68px 0 48px;
 }
 .talc-hero__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: 48px;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 40px;
   align-items: center;
+  min-height: 460px;
 }
-.talc-hero__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--vp-c-text-2);
-  border: 1px solid var(--vp-c-border);
-  background: var(--vp-c-bg-soft);
-  margin-bottom: 22px;
+.talc-hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-.talc-hero__title {
+.talc-hero__brand {
   margin: 0;
-  font-size: clamp(30px, 3.6vw, 44px);
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-  font-weight: 750;
+  padding: 0;
+  border: none;
+  line-height: 0;
+}
+.talc-hero__wordmark {
   color: var(--vp-c-text-1);
+  animation: talcHeroIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.talc-hero__title-line2 {
-  white-space: nowrap;
+:global(.dark) .talc-hero__wordmark {
+  color: #ffffff;
 }
-@media (max-width: 560px) {
-  .talc-hero__title-line2 {
-    white-space: normal;
-  }
-}
-.talc-hero__title-accent {
+.talc-hero__slogan {
+  margin: 14px 0 0;
+  font-size: clamp(22px, 2.7vw, 34px);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: var(--vp-c-brand-1);
-}
-.talc-hero__lead {
-  margin: 22px 0 0;
-  font-size: 16px;
-  line-height: 1.85;
-  color: var(--vp-c-text-2);
-  max-width: 540px;
-}
-.talc-hero__lead code {
-  font-size: 13.5px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--vp-c-bg-soft);
+  animation: talcHeroIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
 }
 .talc-hero__actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 30px;
+  margin-top: 34px;
+  animation: talcHeroIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
 }
 .talc-hero__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  padding: 0 20px;
-  border-radius: 10px;
-  font-size: 14px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none !important;
   border: 1px solid transparent;
   transition:
-    transform 90ms ease,
-    background 160ms ease,
-    border-color 160ms ease;
+    transform 90ms var(--talc-ease),
+    background 140ms var(--talc-ease),
+    border-color 140ms var(--talc-ease);
 }
 .talc-hero__btn:active {
   transform: scale(0.97);
@@ -361,7 +431,6 @@ const features = [
 .talc-hero__btn--primary {
   background: var(--talc-accent-base);
   color: #fff;
-  box-shadow: 0 8px 24px rgba(94, 122, 102, 0.32);
 }
 .talc-hero__btn--primary:hover {
   background: #6c8a74;
@@ -373,23 +442,24 @@ const features = [
   color: var(--vp-c-text-1);
 }
 .talc-hero__btn--ghost:hover {
-  border-color: var(--vp-c-brand-2);
+  border-color: var(--vp-c-border-strong, var(--vp-c-border));
   color: var(--vp-c-text-1);
 }
 .talc-hero__btn--text {
   color: var(--vp-c-text-2);
-  padding: 0 10px;
+  padding: 0 8px;
 }
 .talc-hero__btn--text:hover {
-  color: var(--vp-c-brand-1);
+  color: var(--vp-c-text-1);
 }
 .talc-hero__facts {
   list-style: none;
   padding: 0;
-  margin: 34px 0 0;
+  margin: 36px 0 0;
   display: flex;
   gap: 28px;
   flex-wrap: wrap;
+  animation: talcHeroIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
 }
 .talc-hero__facts li {
   display: flex;
@@ -397,7 +467,8 @@ const features = [
   gap: 3px;
 }
 .talc-hero__facts strong {
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--vp-c-text-1);
 }
 .talc-hero__facts span {
@@ -405,252 +476,99 @@ const features = [
   color: var(--vp-c-text-3);
 }
 
-.mock-window {
-  border-radius: 14px;
-  overflow: hidden;
-  background: #1c1c1e;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 30px 70px rgba(0, 0, 0, 0.45),
-    0 4px 16px rgba(0, 0, 0, 0.3);
-  color: #e7e7ec;
-  font-size: 11.5px;
-}
-.mock-window__bar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 36px;
-  padding: 0 12px;
-  background: #232325;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-.mock-window__dots {
-  display: flex;
-  gap: 5px;
-}
-.mock-window__dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #3a3a3c;
-}
-.mock-window__brand {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-  font-size: 12px;
-}
-.mock-window__modes {
-  display: flex;
-  gap: 2px;
-  margin-left: 8px;
-  background: #1c1c1e;
-  padding: 2px;
-  border-radius: 6px;
-}
-.mock-window__modes span {
-  padding: 2px 9px;
-  border-radius: 4px;
-  color: #a1a1a6;
-  font-size: 11px;
-}
-.mock-window__modes span.is-on {
-  background: #303032;
-  color: #f5f5f7;
-}
-.mock-window__right {
-  margin-left: auto;
-  color: #6e6e73;
-  font-size: 10.5px;
-}
-.mock-window__body {
+.talc-hero__visual {
+  position: relative;
   display: grid;
-  grid-template-columns: 172px 1fr;
-  min-height: 340px;
+  place-items: center;
+  min-height: 360px;
+  animation: talcHeroVisualIn 1s cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
-.mock-window__side {
-  background: #262628;
-  padding: 12px 9px;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-}
-.mock-window__side-label {
-  margin: 8px 6px 5px;
-  font-size: 10px;
-  color: #8c8c91;
-}
-.mock-window__side-label:first-child {
-  margin-top: 0;
-}
-.mock-item {
-  padding: 5px 7px;
-  border-radius: 5px;
-  color: #d1d1d6;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mock-item.is-active {
-  background: rgba(94, 122, 102, 0.26);
-  color: #f2f8ef;
-}
-.mock-item.is-draft {
-  color: #9d9da3;
-}
-.mock-git {
-  padding: 3px 7px;
-  font-size: 10px;
-  color: #a1a1a6;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.mock-git b {
-  color: #d9a15a;
-  margin-right: 6px;
-}
-.mock-git:last-child b {
-  color: #93b29a;
-}
-.mock-window__tabs {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 34px;
-  padding: 0 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 11px;
-  color: #8c8c91;
-}
-.mock-window__tabs span.is-on {
-  color: #f5f5f7;
-  border-bottom: 2px solid #8ba48f;
-  padding: 10px 0 9px;
-}
-.mock-window__tabs em {
-  margin-left: auto;
-  font-style: normal;
-  color: #93b29a;
-  font-size: 10.5px;
-}
-.mock-window__content {
-  padding: 18px 20px;
-}
-.mock-h1 {
-  font-size: 19px;
-  font-weight: 700;
-  margin: 0 0 10px;
-  color: #f5f5f7;
-}
-.mock-p {
-  font-size: 12px;
-  line-height: 1.85;
-  color: #d1d1d6;
-  margin: 8px 0;
-}
-.mock-quote {
-  margin: 12px 0;
-  padding: 8px 12px;
-  border-left: 3px solid #5e7a66;
-  background: rgba(94, 122, 102, 0.09);
-  border-radius: 0 6px 6px 0;
-  color: #dfe9e0;
-  font-size: 12px;
-}
-.mock-link {
-  color: #93b29a;
-  background: rgba(147, 178, 154, 0.1);
-  padding: 1px 4px;
-  border-radius: 4px;
-}
-.mock-preview-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
-}
-.mock-preview-lines i {
-  height: 7px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.055);
-}
-.mock-preview-lines i:nth-child(2) {
-  width: 88%;
-}
-.mock-preview-lines i:nth-child(3) {
-  width: 64%;
-}
-.talc-hero__float-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 14px 0 0 22px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  background: var(--vp-c-bg-soft);
-  border: 1px solid var(--vp-c-border);
-  font-size: 12px;
-  color: var(--vp-c-text-2);
-}
-.talc-dot-ok {
-  width: 7px;
-  height: 7px;
+.talc-hero__halo {
+  position: absolute;
+  width: min(500px, 96%);
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: #6fa17c;
+  background: radial-gradient(
+    circle,
+    rgba(158, 190, 164, 0.3) 0%,
+    rgba(94, 122, 102, 0.11) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+:global(:root:not(.dark)) .talc-hero__halo {
+  background: radial-gradient(
+    circle,
+    rgba(94, 122, 102, 0.22) 0%,
+    rgba(94, 122, 102, 0.08) 42%,
+    transparent 70%
+  );
+}
+.talc-hero__crystal {
+  position: relative;
+  z-index: 1;
+  width: clamp(200px, 26vw, 320px);
+  height: auto;
+  filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.34));
+  animation: talcFloat 7s ease-in-out infinite alternate;
 }
 
+/* ── 通用区块 ── */
 .talc-section {
   padding: 54px 0 20px;
 }
 .talc-section__head {
   max-width: 700px;
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 .talc-eyebrow {
   font-family: var(--vp-font-family-mono, monospace);
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
-  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  font-weight: 600;
   color: var(--vp-c-brand-1);
   margin: 0 0 10px;
 }
 .talc-section__head h2 {
   margin: 0;
-  font-size: clamp(24px, 3vw, 34px);
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-size: clamp(24px, 2.9vw, 34px);
+  letter-spacing: -0.022em;
+  line-height: 1.22;
+  font-weight: 700;
   color: var(--vp-c-text-1);
   border: none;
   padding: 0;
 }
 .talc-section__head p:not(.talc-eyebrow) {
   margin: 12px 0 0;
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.8;
   color: var(--vp-c-text-2);
 }
+
+/* ── 三模式卡片 ── */
 .talc-mode-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
 }
 .talc-mode-card {
   display: block;
-  padding: 24px 24px 22px;
-  border-radius: 14px;
+  padding: 22px 22px 20px;
+  border-radius: 12px;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg-soft);
   text-decoration: none !important;
   color: var(--vp-c-text-1) !important;
   transition:
-    transform 180ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms var(--talc-ease),
+    background 180ms var(--talc-ease);
 }
 .talc-mode-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--vp-c-brand-2);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+  transform: translateY(-2px);
+  border-color: var(--vp-c-border-strong, var(--vp-c-border));
+  background: var(--vp-c-bg-elv);
 }
 .talc-mode-card__top {
   display: flex;
@@ -659,35 +577,42 @@ const features = [
 }
 .talc-mode-card__tag {
   font-family: var(--vp-font-family-mono, monospace);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--vp-c-brand-1);
 }
 .talc-mode-card__arrow {
   color: var(--vp-c-text-3);
+  transition: transform 200ms var(--talc-ease);
+}
+.talc-mode-card:hover .talc-mode-card__arrow {
+  transform: translateX(3px);
 }
 .talc-mode-card h3 {
-  margin: 14px 0 10px;
-  font-size: 20px;
+  margin: 14px 0 8px;
+  font-size: 19px;
+  font-weight: 650;
   border: none;
   padding: 0;
 }
 .talc-mode-card__desc {
   margin: 0;
   font-size: 13.5px;
-  line-height: 1.8;
+  line-height: 1.78;
   color: var(--vp-c-text-2);
 }
 .talc-mode-card ul {
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   padding-left: 18px;
   font-size: 12.5px;
   color: var(--vp-c-text-2);
-  line-height: 1.95;
+  line-height: 1.9;
 }
 
+/* ── 内嵌演示区块 ── */
 .talc-section--live {
-  padding-top: 44px;
+  padding-top: 42px;
 }
 .talc-live-placeholder {
   min-height: 420px;
@@ -698,9 +623,11 @@ const features = [
   gap: 14px;
   color: var(--vp-c-text-3);
   border: 1px dashed var(--vp-c-border);
-  border-radius: 14px;
+  border-radius: 12px;
+  font-size: 13px;
 }
 
+/* ── 功能 Bento ── */
 .talc-bento {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -709,21 +636,20 @@ const features = [
 .talc-bento__card {
   display: flex;
   flex-direction: column;
-  padding: 22px 24px;
-  border-radius: 14px;
+  padding: 20px 22px;
+  border-radius: 12px;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg-soft);
   text-decoration: none !important;
   color: var(--vp-c-text-1) !important;
   transition:
-    border-color 160ms ease,
-    background 160ms ease;
-}
-.talc-bento__card--wide {
-  grid-column: span 1;
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms var(--talc-ease),
+    background 180ms var(--talc-ease);
 }
 .talc-bento__card:hover {
-  border-color: var(--vp-c-brand-2);
+  transform: translateY(-2px);
+  border-color: var(--vp-c-border-strong, var(--vp-c-border));
   background: var(--vp-c-bg-elv);
 }
 .talc-bento__meta {
@@ -734,14 +660,15 @@ const features = [
 }
 .talc-bento__card h3 {
   margin: 0 0 8px;
-  font-size: 16.5px;
+  font-size: 16px;
+  font-weight: 650;
   border: none;
   padding: 0;
 }
 .talc-bento__card p {
   margin: 0;
   font-size: 13px;
-  line-height: 1.8;
+  line-height: 1.78;
   color: var(--vp-c-text-2);
   flex: 1;
 }
@@ -751,13 +678,12 @@ const features = [
   color: var(--vp-c-text-3);
 }
 
+/* ── 底部 CTA ── */
 .talc-cta-band {
   margin: 56px 0 24px;
-  padding: 32px 36px;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse at 90% 10%, rgba(94, 122, 102, 0.28), transparent 60%),
-    var(--vp-c-bg-soft);
+  padding: 30px 34px;
+  border-radius: 14px;
+  background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-border);
   display: flex;
   align-items: center;
@@ -767,28 +693,111 @@ const features = [
 }
 .talc-cta-band h2 {
   margin: 0 0 8px;
-  font-size: 22px;
+  font-size: 21px;
+  font-weight: 650;
   border: none;
   padding: 0;
   color: var(--vp-c-text-1);
 }
 .talc-cta-band p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--vp-c-text-2);
 }
 .talc-cta-band__actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ── 滚动显现与首屏入场（Apple 产品页式缓动） ── */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+@keyframes talcHeroIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes talcHeroVisualIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes talcFloat {
+  from {
+    transform: translateY(-6px) rotate(-1.2deg);
+  }
+  to {
+    transform: translateY(8px) rotate(1.2deg);
+  }
+}
+
 @media (max-width: 980px) {
   .talc-hero__inner {
     grid-template-columns: 1fr;
+    text-align: center;
+    min-height: 0;
+  }
+  .talc-hero__copy {
+    align-items: center;
+  }
+  .talc-hero__facts {
+    justify-content: center;
+  }
+  .talc-hero__visual {
+    min-height: 260px;
+    order: -1;
+  }
+  .talc-hero__crystal {
+    width: 180px;
+  }
+  .talc-hero__wordmark {
+    height: 92px !important;
+    width: 163px !important;
   }
   .talc-mode-grid,
   .talc-bento {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talc-hero__wordmark,
+  .talc-hero__slogan,
+  .talc-hero__actions,
+  .talc-hero__facts,
+  .talc-hero__visual,
+  .talc-hero__crystal {
+    animation: none !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .talc-mode-card,
+  .talc-bento__card {
+    transition: none;
   }
 }
 </style>
