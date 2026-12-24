@@ -67,16 +67,19 @@ Vercel 的 Root Directory 选择器只列出仓库中的普通目录，不会展
 
 ### 前置准备（必须先把提交推到 GitHub）
 
-Vercel 只能从 GitHub 远端拉代码，本地 commit 不会自动同步。请你自己确认执行：
+Vercel 只能从 GitHub 远端拉代码，本地 commit 不会自动同步。请按以下顺序推送，避免主仓里的子模块指针（gitlink）指向远端尚不存在的提交：
 
 ```bash
-# 1) 先推送主仓（包含内嵌 Demo 支持代码、ci.yml 隔离与一致性门禁脚本）
-git push origin main
-
-# 2) 再推送子模块（子模块 CI 会去拉取主仓 main，顺序反过来会让子模块 CI 拉到旧代码）
+# 1) 先推送子模块（主仓的 gitlink 会引用这里的提交，CI 检出子模块时才不会失败）
 cd talc-website
 git push origin main
+
+# 2) 再推送主仓（包含内嵌 Demo 支持代码、ci.yml 隔离与一致性门禁脚本）
+cd ..
+git push origin main
 ```
+
+> 例外：如果本次子模块改动依赖主仓新增的脚本或检查规则（例如首次接入 `tools/check-demo-consistency.mjs`），先把主仓的应用改动推上去（暂不含新的子模块指针），再推子模块，最后推主仓的子模块指针提交。
 
 ### 在 Vercel 控制台逐步操作
 
