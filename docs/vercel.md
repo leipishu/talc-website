@@ -57,12 +57,11 @@
 Vercel 只能从 GitHub 远端拉代码，本地 commit 不会自动同步。请你自己确认执行：
 
 ```bash
-# 1) 推送子模块（在 talc-website 目录内）
-cd talc-website
+# 1) 先推送主仓（包含内嵌 Demo 支持代码、ci.yml 隔离与一致性门禁脚本）
 git push origin main
-cd ..
 
-# 2) 推送主仓（包含子模块 gitlink、ci.yml 隔离与 demo 修复）
+# 2) 再推送子模块（子模块 CI 会去拉取主仓 main，顺序反过来会让子模块 CI 拉到旧代码）
+cd talc-website
 git push origin main
 ```
 
