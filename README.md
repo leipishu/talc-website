@@ -55,14 +55,20 @@ pnpm run build
 
 ```text
 .vitepress/
-  config.ts                 # 站点元数据、导航、侧栏、本地搜索、/demo-app 开发代理
+  config.ts                 # 站点元数据、中英双语 locales、导航/侧栏、本地搜索、/demo-app 开发代理
   theme/
-    custom.css              # 主题令牌覆盖（--talc-* 基色受一致性脚本门禁保护）
-    components/             # BrandMark（新 Logo）、DemoEmbed（内嵌实时演示）、HomePage
+    Layout.vue              # 标题栏：晶体图标 + 官方花体字字标
+    custom.css              # 主题令牌覆盖（--talc-* 基色受一致性脚本门禁保护）与苹果式下拉/滚动动效
+    components/             # BrandMark（无背景晶体）、BrandWordmark（官方花体字，内联矢量）、
+                            # DemoEmbed（内嵌实时演示）、HomePage（首页）
     layouts/                # TalcBlank（全宽布局）、TalcDoc（宽文档布局）
-public/brand/               # 官方新 Logo（talc-app.svg 副本）与 favicon
+    useLocale.ts            # 中英双语路径与语言判定
+public/brand/               # 官方资源：logo.svg（九切面应用图标）、crystal.svg（无背景晶体）、wordmark.svg（花体字）
 scripts/                    # 构建编排与本地双服务联调脚本
 guide/ modes/ features/     # 中文使用文档
+en/                         # 英文站点与完整英文文档（/en/，内嵌 Demo 自动切换英文 UI）
 index.md demo.md download.md
 docs/vercel.md              # Vercel 与 CI/CD 部署操作手册（不参与页面构建）
 ```
+
+> 视觉与文案约束已写入应用仓 `tools/check-demo-consistency.mjs`：禁止「本地优先 / local-first」表达、全站只允许首屏晶体背后一处光晕、中英文标语必须为「一个全能的Markdown编辑器」/「An all-in-one Markdown editor」、英文页面与内嵌语言参数齐全。
