@@ -1,5 +1,5 @@
 ---
-layout: talc-doc
+layout: talc-wide
 title: Live demo
 description: Open a real Talc workspace right in your browser and explore the blog, notes and simple modes without installing anything.
 ---

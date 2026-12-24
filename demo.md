@@ -1,5 +1,5 @@
 ---
-layout: talc-doc
+layout: talc-wide
 title: 在线演示
 description: 在浏览器里直接打开真实的 Talc 工作台实例，体验博客、笔记与简单三种模式，无需安装。
 ---

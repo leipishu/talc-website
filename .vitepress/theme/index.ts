@@ -6,6 +6,7 @@ import DemoEmbed from "./components/DemoEmbed.vue";
 import HomePage from "./components/HomePage.vue";
 import TalcBlank from "./layouts/TalcBlank.vue";
 import TalcDoc from "./layouts/TalcDoc.vue";
+import TalcWide from "./layouts/TalcWide.vue";
 import Layout from "./Layout.vue";
 import "./custom.css";
 
@@ -15,6 +16,7 @@ export default {
   enhanceApp({ app }: { app: App }) {
     app.component("talc-blank", TalcBlank);
     app.component("talc-doc", TalcDoc);
+    app.component("talc-wide", TalcWide);
     app.component("BrandMark", BrandMark);
     app.component("BrandWordmark", BrandWordmark);
     app.component("DemoEmbed", DemoEmbed);

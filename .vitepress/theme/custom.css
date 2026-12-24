@@ -277,6 +277,28 @@ body {
   margin: 0 auto;
 }
 
+/* 在线演示页：与首页同宽的 1240px 版心 */
+.talc-wide-layout {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 8px 24px 56px;
+}
+
+.talc-wide-article {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.talc-wide-article .talc-demo-embed {
+  padding-top: 12px;
+}
+
+.talc-wide-article > h2:first-of-type {
+  margin-top: 40px;
+}
+
 /* ── 正文排版（覆盖 .vp-doc） ─────────────────────────── */
 .vp-doc h1,
 .talc-doc-article h1 {
