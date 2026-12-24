@@ -142,7 +142,7 @@ git push origin main
 - 官网 `DemoEmbed.vue` 与应用 `bridge.ts` 的 `talc-demo-mode` / `talc-demo-theme` / `talc-demo-ready` 协议脱节；
 - 官网 `custom.css` 的 `--talc-*` 核心基色与 `src/styles/tokens.css` 最新基色不一致（强制提醒同步官网皮肤令牌）；
 - 演示库笔记双链断链（刻意保留的 `城市/夜间灯光数据` 除外）、`#小节` / `^块` 锚点不存在、缺图（草稿刻意演示缺图除外）、新增博客文章未挂进 VFS、初始会话指向不存在的文件；
-- 官网文案与视觉约定：禁止「本地优先 / local-first」表达，中英文宣传标语必须为「一个全能的Markdown编辑器」/「An all-in-one Markdown editor」，页脚不得保留旧文案「文件永远属于你」，首页必须保留「Talc vs 其他编辑器」对比区与底部 DECLAUDE 声明，全站只允许首屏晶体背后一处光晕（`.talc-hero__halo`），标题栏必须使用官方花体字 `BrandWordmark`，无背景晶体图标、英文站 17 个页面与内嵌 Demo 的 `lang` 参数齐全；
+- 官网文案与视觉约定：禁止「本地优先 / local-first」表达，中英文宣传标语必须为「一个全能的Markdown编辑器」/「An all-in-one Markdown editor」，页脚不得保留旧文案「文件永远属于你」，首页必须保留「Talc vs 其他编辑器」对比区与底部 DECLAUDE 声明，不得添加第二层分区导航或大数字指标带，按钮等组件保持 Talc 应用风格（9px 圆角，不用胶囊按钮，只借鉴苹果的动效曲线与过渡），全站只允许首屏晶体背后一处光晕（`.talc-hero__halo`），标题栏必须使用官方花体字 `BrandWordmark`，无背景晶体图标、英文站 17 个页面与内嵌 Demo 的 `lang` 参数齐全；
 - 布局约定：在线演示页 `demo.md` / `en/demo.md` 使用 `talc-wide` 布局，与主页保持相同的 1240px 版心宽度（应用内源码预览在纸面宽度小于 620px 时会自动收起，版心过窄会导致「拉出预览」无法展开）；
 - 运行时实测：三模式 `?demo=` 挂载、页面计算的 `--bg-canvas` / `--bg-bar` 颜色与 `tokens.css` 一致、postMessage 免刷新切三种模式、视图切换菜单切到源码、浅色/深色切换后计算背景色正确变化、封面工作台缩略图真实加载且站点地址为 `/images/...`、Git 提交图历史完整无悬空泳道、全程零未捕获异常、零 `console.error`、零「演示环境暂未实现的 IPC 命令」警告。
 

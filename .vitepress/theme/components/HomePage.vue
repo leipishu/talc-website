@@ -9,8 +9,6 @@ const { isEn, path } = useLocale();
 const rootRef = ref<HTMLElement | null>(null);
 const liveAnchor = ref<HTMLElement | null>(null);
 const shouldMountDemo = ref(false);
-const activeSection = ref("overview");
-const stuck = ref(false);
 const parallax = ref(0);
 
 let revealObserver: IntersectionObserver | null = null;
@@ -21,24 +19,9 @@ const DECLAUDE_URL = "https://github.com/leipishu/Talc/blob/main/DECLAUDE.md";
 
 const COPY = {
   zh: {
-    localnav: [
-      { id: "overview", label: "概览" },
-      { id: "modes", label: "三种模式" },
-      { id: "live-demo", label: "在线演示" },
-      { id: "features", label: "功能" },
-      { id: "compare", label: "对比" },
-      { id: "declaude", label: "DECLAUDE" },
-    ],
-    localnavDownload: "下载桌面版",
     slogan: "一个全能的Markdown编辑器",
     ctaDemo: "在线体验 Demo",
     ctaDocs: "阅读使用文档",
-    metrics: [
-      { value: "3", label: "种工作模式" },
-      { value: "3", label: "种编辑视图" },
-      { value: "6", label: "大静态站点框架" },
-      { value: "5", label: "种导出格式" },
-    ],
     modesEyebrow: "THREE MODES",
     modesTitle: "三种模式，三种做事的心境",
     modesDesc:
@@ -170,24 +153,9 @@ const COPY = {
     },
   },
   en: {
-    localnav: [
-      { id: "overview", label: "Overview" },
-      { id: "modes", label: "Modes" },
-      { id: "live-demo", label: "Live demo" },
-      { id: "features", label: "Features" },
-      { id: "compare", label: "Compare" },
-      { id: "declaude", label: "DECLAUDE" },
-    ],
-    localnavDownload: "Download",
     slogan: "An all-in-one Markdown editor",
     ctaDemo: "Try the live demo",
     ctaDocs: "Read the docs",
-    metrics: [
-      { value: "3", label: "work modes" },
-      { value: "3", label: "editor views" },
-      { value: "6", label: "static site frameworks" },
-      { value: "5", label: "export formats" },
-    ],
     modesEyebrow: "THREE MODES",
     modesTitle: "Three modes, three ways to work",
     modesDesc:
@@ -348,16 +316,8 @@ function onScroll(): void {
   rafId = requestAnimationFrame(() => {
     rafId = 0;
     const y = window.scrollY || 0;
-    stuck.value = y > 12;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     parallax.value = reduce ? 0 : Math.min(y * 0.1, 56);
-    const offset = 56 + 44 + 40;
-    let current = "overview";
-    for (const item of copy.value.localnav) {
-      const el = document.getElementById(item.id);
-      if (el && el.getBoundingClientRect().top <= offset) current = item.id;
-    }
-    activeSection.value = current;
   });
 }
 
@@ -405,27 +365,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootRef" class="talc-home">
-    <!-- 苹果产品页式固定分区导航：贴顶吸附、滚动高亮当前章节 -->
-    <nav class="talc-localnav" :class="{ 'is-stuck': stuck }" aria-label="页面分区">
-      <div class="talc-wrap talc-localnav__inner">
-        <a class="talc-localnav__brand" href="#overview" aria-label="Talc">
-          <BrandWordmark :height="18" />
-        </a>
-        <div class="talc-localnav__links">
-          <a
-            v-for="item in copy.localnav"
-            :key="item.id"
-            class="talc-localnav__link"
-            :class="{ 'is-active': activeSection === item.id }"
-            :href="`#${item.id}`"
-          >
-            {{ item.label }}
-          </a>
-        </div>
-        <a class="talc-localnav__cta" :href="path('/download')">{{ copy.localnavDownload }}</a>
-      </div>
-    </nav>
-
     <!-- 首屏：花体字大标题 + 绿色标语，右侧无背景晶体（全站唯一允许的光晕在晶体背后） -->
     <section id="overview" class="talc-hero">
       <div class="talc-wrap talc-hero__inner">
@@ -461,20 +400,6 @@ onBeforeUnmount(() => {
             <BrandMark :size="320" class="talc-hero__crystal" />
           </div>
         </div>
-      </div>
-
-      <div class="talc-wrap">
-        <ul class="talc-metrics">
-          <li
-            v-for="(metric, index) in copy.metrics"
-            :key="metric.label"
-            data-reveal
-            :style="{ '--reveal-delay': `${index * 60}ms` }"
-          >
-            <strong>{{ metric.value }}</strong>
-            <span>{{ metric.label }}</span>
-          </li>
-        </ul>
       </div>
     </section>
 
@@ -675,94 +600,10 @@ onBeforeUnmount(() => {
   padding: 0 24px;
 }
 
-/* ── 苹果式固定分区导航 ── */
-.talc-localnav {
-  position: sticky;
-  top: var(--vp-nav-height);
-  z-index: 20;
-  height: 44px;
-  background: color-mix(in srgb, var(--vp-c-bg) 82%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  border-bottom: 1px solid transparent;
-  transition:
-    border-color 0.24s var(--talc-ease),
-    background 0.24s var(--talc-ease);
-}
-.talc-localnav.is-stuck {
-  border-bottom-color: var(--vp-c-divider);
-}
-.talc-localnav__inner {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  height: 44px;
-}
-.talc-localnav__brand {
-  display: inline-flex;
-  align-items: center;
-  color: var(--vp-c-text-1);
-  text-decoration: none !important;
-  flex: none;
-}
-.talc-localnav__links {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.talc-localnav__links::-webkit-scrollbar {
-  display: none;
-}
-.talc-localnav__link {
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--vp-c-text-2);
-  text-decoration: none !important;
-  transition:
-    color 140ms var(--talc-ease),
-    background 140ms var(--talc-ease);
-}
-.talc-localnav__link:hover {
-  color: var(--vp-c-text-1);
-}
-.talc-localnav__link.is-active {
-  color: var(--vp-c-text-1);
-  background: var(--vp-c-bg-elv);
-}
-.talc-localnav__cta {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--talc-accent-base);
-  color: #fff !important;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none !important;
-  transition:
-    background 140ms var(--talc-ease),
-    transform 90ms var(--talc-ease);
-}
-.talc-localnav__cta:hover {
-  background: #6c8a74;
-}
-.talc-localnav__cta:active {
-  transform: scale(0.96);
-}
-
 /* ── 首屏 ── */
 .talc-hero {
-  padding: 54px 0 0;
-  scroll-margin-top: calc(var(--vp-nav-height) + 44px);
+  padding: 72px 0 48px;
+  scroll-margin-top: calc(var(--vp-nav-height) + 16px);
 }
 .talc-hero__inner {
   display: grid;
@@ -810,9 +651,9 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 999px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none !important;
@@ -834,21 +675,20 @@ onBeforeUnmount(() => {
   color: #fff;
 }
 .talc-hero__btn--ghost {
-  border-color: var(--vp-c-border-strong, var(--vp-c-border));
-  background: transparent;
-  color: var(--vp-c-text-1);
-}
-.talc-hero__btn--ghost:hover {
+  border-color: var(--vp-c-border);
   background: var(--vp-c-bg-soft);
   color: var(--vp-c-text-1);
 }
+.talc-hero__btn--ghost:hover {
+  border-color: var(--vp-c-border-strong, var(--vp-c-border));
+  color: var(--vp-c-text-1);
+}
 .talc-hero__btn--text {
-  color: var(--vp-c-brand-1);
+  color: var(--vp-c-text-2);
   padding: 0 8px;
 }
 .talc-hero__btn--text:hover {
-  text-decoration: underline !important;
-  text-underline-offset: 4px;
+  color: var(--vp-c-text-1);
 }
 
 .talc-hero__visual {
@@ -893,45 +733,13 @@ onBeforeUnmount(() => {
   animation: talcFloat 7s ease-in-out infinite alternate;
 }
 
-/* ── 大数字指标带 ── */
-.talc-metrics {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 40px 0 0;
-  padding: 28px 0 34px;
-  border-top: 1px solid var(--vp-c-divider);
-}
-.talc-metrics li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 20px;
-  border-left: 1px solid var(--vp-c-divider);
-}
-.talc-metrics li:first-child {
-  border-left: none;
-  padding-left: 0;
-}
-.talc-metrics strong {
-  font-size: clamp(34px, 3.8vw, 54px);
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: var(--vp-c-text-1);
-}
-.talc-metrics span {
-  font-size: 13px;
-  color: var(--vp-c-text-2);
-}
-
 /* ── 全宽交替色带 ── */
 .talc-band {
   width: 100%;
   padding: 88px 0;
   border-top: 1px solid var(--vp-c-divider);
   border-bottom: 1px solid var(--vp-c-divider);
-  scroll-margin-top: calc(var(--vp-nav-height) + 44px);
+  scroll-margin-top: calc(var(--vp-nav-height) + 16px);
 }
 .talc-band--soft {
   background: var(--vp-c-bg-soft);
@@ -943,7 +751,7 @@ onBeforeUnmount(() => {
 /* ── 通用区块 ── */
 .talc-section {
   padding: 88px 0 8px;
-  scroll-margin-top: calc(var(--vp-nav-height) + 44px);
+  scroll-margin-top: calc(var(--vp-nav-height) + 16px);
 }
 .talc-section--live {
   padding-top: 76px;
@@ -990,8 +798,8 @@ onBeforeUnmount(() => {
 }
 .talc-mode-card {
   display: block;
-  padding: 28px 26px 24px;
-  border-radius: 16px;
+  padding: 24px 24px 22px;
+  border-radius: 12px;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg);
   text-decoration: none !important;
@@ -1069,8 +877,8 @@ onBeforeUnmount(() => {
 .talc-bento__card {
   display: flex;
   flex-direction: column;
-  padding: 26px 26px 22px;
-  border-radius: 16px;
+  padding: 22px 24px 20px;
+  border-radius: 12px;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg-soft);
   text-decoration: none !important;
@@ -1129,7 +937,7 @@ onBeforeUnmount(() => {
 }
 .talc-compare__scroll {
   border: 1px solid var(--vp-c-border);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--vp-c-bg);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -1192,7 +1000,7 @@ onBeforeUnmount(() => {
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--vp-c-brand-1);
   color: var(--vp-c-bg);
 }
@@ -1240,8 +1048,8 @@ onBeforeUnmount(() => {
   gap: 16px;
 }
 .talc-vs__card {
-  padding: 22px 24px;
-  border-radius: 14px;
+  padding: 20px 22px;
+  border-radius: 12px;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg);
   transition:
@@ -1293,8 +1101,8 @@ onBeforeUnmount(() => {
   padding-top: 72px;
 }
 .talc-cta-band {
-  padding: 34px 38px;
-  border-radius: 16px;
+  padding: 30px 34px;
+  border-radius: 14px;
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-border);
   display: flex;
@@ -1328,8 +1136,8 @@ onBeforeUnmount(() => {
   padding: 28px 0 64px;
 }
 .talc-declaude {
-  padding: 28px 32px;
-  border-radius: 16px;
+  padding: 26px 30px;
+  border-radius: 12px;
   border: 1px solid var(--vp-c-border-strong, var(--vp-c-border));
   background: var(--vp-c-bg-soft);
   border-left: 3px solid var(--vp-c-brand-1);
@@ -1444,14 +1252,6 @@ onBeforeUnmount(() => {
     height: 100px !important;
     width: 177px !important;
   }
-  .talc-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 24px;
-  }
-  .talc-metrics li:nth-child(3) {
-    border-left: none;
-    padding-left: 0;
-  }
   .talc-mode-grid,
   .talc-bento,
   .talc-vs {
@@ -1464,9 +1264,6 @@ onBeforeUnmount(() => {
   }
   .talc-band {
     padding-bottom: 64px;
-  }
-  .talc-localnav__cta {
-    display: none;
   }
 }
 
@@ -1488,10 +1285,7 @@ onBeforeUnmount(() => {
   }
   .talc-mode-card,
   .talc-bento__card,
-  .talc-vs__card,
-  .talc-localnav,
-  .talc-localnav__link,
-  .talc-localnav__cta {
+  .talc-vs__card {
     transition: none;
   }
 }
