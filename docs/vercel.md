@@ -19,13 +19,14 @@
 
 ---
 
-## 2. 三种 CI / 部署工作流各自独立
+## 2. CI / 部署工作流各自独立
 
-| 工作流文件                                      | 所在仓库   | 触发条件                                 | 做什么                                                                                                                                                 |
-| ----------------------------------------------- | ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `leipishu/Talc` `.github/workflows/ci.yml`      | 主仓       | 非纯网站变更                             | 应用检查与测试；新增 **`demo-consistency`** job（所有 `web=true` 的非草稿 PR / push 必跑），纳入 `ci-pass` 必需聚合检查                                |
-| `leipishu/Talc` `.github/workflows/website.yml` | 主仓       | 子模块指针 `talc-website` 或该工作流变更 | 跑官网一致性静态检查、构建内嵌 Demo + VitePress 并上传 `talc-website-dist` artifact；`deploy` job 仅手动 `workflow_dispatch` 勾选 `deploy=true` 才执行 |
-| `talc-website` `.github/workflows/ci.yml`       | 官网子模块 | 子模块仓 push / PR 到 main               | 拉取最新 `leipishu/Talc` 源码，跑应用侧静态契约 + 运行时冒烟 + 完整构建验证                                                                            |
+| 工作流文件                                           | 所在仓库   | 触发条件                                    | 做什么                                                                                                                                                 |
+| ---------------------------------------------------- | ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `leipishu/Talc` `.github/workflows/ci.yml`           | 主仓       | 非纯网站变更                                | 应用检查与测试；新增 **`demo-consistency`** job（所有 `web=true` 的非草稿 PR / push 必跑），纳入 `ci-pass` 必需聚合检查                                |
+| `leipishu/Talc` `.github/workflows/website.yml`      | 主仓       | 子模块指针 `talc-website` 或该工作流变更    | 跑官网一致性静态检查、构建内嵌 Demo + VitePress 并上传 `talc-website-dist` artifact；`deploy` job 仅手动 `workflow_dispatch` 勾选 `deploy=true` 才执行 |
+| `leipishu/Talc` `.github/workflows/website-sync.yml` | 主仓       | 主仓 main 上应用前端 / 样式 / Demo 路径变更 | 配置了 Secret `VERCEL_DEPLOY_HOOK` 时 POST 到 Vercel Deploy Hook，触发直接导入 `talc-website` 的项目重新构建上线（未配置则只输出 notice 并成功退出）   |
+| `talc-website` `.github/workflows/ci.yml`            | 官网子模块 | 子模块仓 push / PR 到 main                  | 拉取最新 `leipishu/Talc` 源码，跑应用侧静态契约 + 运行时冒烟 + 完整构建验证                                                                            |
 
 同时，主仓 `.github/workflows/ci.yml` 的 `changes` 规则做了隔离：
 
@@ -34,23 +35,35 @@
 
 ---
 
-## 3. Vercel 两种导入方式与推荐选择
+## 3. Vercel 导入方式：推荐直接导入子模块仓 `leipishu/talc-website`
 
-### 方式 A（推荐）：导入主仓 `leipishu/Talc`，Root Directory 设为 `talc-website`
+### 为什么导入主仓时 Root Directory 看不到 `talc-website`
 
-- Vercel 克隆主仓（含 `talc-website` 子模块），`scripts/build-site.mjs` 直接使用同一次 checkout 里的 **Talc 最新源码**（父目录）构建 `/demo-app/`。
-- **最大好处：应用改样式（如 `src/styles/tokens.css`）或改 Demo 代码 push 到主仓 main 时，Vercel 会自动重新部署官网**，内嵌演示永远跟最新应用同源同版本，不依赖任何 Token。
-- 主仓纯 Rust 文档改动如果不想重跑网站，可在 Vercel 项目设置里配置 Ignored Build Step，但建议保持默认（让样式与功能更新总能及时反映到演示）。
+`talc-website` 在主仓中是 git submodule，Git 树里记录的是一条 gitlink（mode `160000`），不是普通目录：
 
-### 方式 B：导入子模块仓 `leipishu/talc-website`，Root Directory 留空
+```bash
+$ git ls-tree HEAD talc-website
+160000 commit <子模块提交 SHA>	talc-website
+```
 
-- Vercel 只克隆 `talc-website`；`scripts/build-site.mjs` 发现父目录不是 Talc 仓库时，会自动 `git clone https://github.com/leipishu/Talc.git` 到 `.cache/talc-source` 再构建。
-- 默认克隆分支由 `.talc-demo-ref`（当前为 `main`）或环境变量 `TALC_DEMO_REF` 决定。
-- 注意：这种方式下，**只改主仓代码不会自动触发 Vercel 重新部署**，除非你在主仓 CI 里调用 Vercel Deploy Hook 或使用方式 C 的部署 Action。因此若最看重「样式更新后演示同步更新」，优先选方式 A（或方式 A + Git 集成自动构建）。
+Vercel 的 Root Directory 选择器只列出仓库中的普通目录，不会展开 submodule，所以即使子模块已经推送，选择器里也不会出现 `talc-website`。这是预期行为，不是推送失败。
+
+### 方式 A（推荐）：直接导入 `leipishu/talc-website`，Root Directory 保持 `./`
+
+- Vercel 只克隆 `talc-website`；`scripts/build-site.mjs` 在父目录找不到 Talc 源码时，会自动 `git clone` `https://github.com/leipishu/Talc.git` 到 `.cache/talc-source`，再安装应用前端依赖、以 `TALC_DEMO_BASE=/demo-app/` 构建内嵌 Demo，最后构建 VitePress 并把 Demo 合并进 `.vitepress/dist/demo-app/`。
+- 克隆的 Talc 版本由 `.talc-demo-ref`（当前为 `main`）或 Vercel 环境变量 `TALC_DEMO_REF` 决定，**不需要手动设置 `TALC_SOURCE_DIR`**。
+- `talc-website/vercel.json` 已经写好 `framework: vitepress`、`installCommand`、`buildCommand: node scripts/build-site.mjs`、`outputDirectory: .vitepress/dist`，导入后不需要改任何构建设置。
+- 唯一代价：Vercel 的 Git 集成只监听 `talc-website` 仓库的 push，**主仓应用更新不会自动触发重新部署**。仓库已提供主仓 `.github/workflows/website-sync.yml`：主仓 main 上应用前端 / 样式 / Demo 路径变更且配置了 Secret `VERCEL_DEPLOY_HOOK` 时，会自动 POST 到 Vercel Deploy Hook 触发官网重建（见第 4 节末尾）。配置后即可达到与方式 B 相同的自动同步效果。
+
+### 方式 B：导入主仓 `leipishu/Talc`，Root Directory 手动指定 `talc-website`
+
+- 如果仍希望由主仓 push 直接触发 Vercel 自动构建：在 Configure Project 的 Root Directory 里尝试直接键入 `talc-website`（部分 Vercel 界面版本允许手动输入）。如果当前界面只能从目录树选择且不列出子模块，不要卡在这里，改用方式 A。
+- 这种方式下 `scripts/build-site.mjs` 直接使用同一次 checkout 中父目录的 Talc 源码构建 Demo，应用样式或 Demo 代码更新后 Vercel 会自动重新部署，不需要 Deploy Hook。
+- 选择器里看不到 `talc-website` 通常也意味着 Vercel 不会把该子模块当作可构建根目录，强行设置后构建可能失败，因此**默认推荐方式 A**。
 
 ---
 
-## 4. 需要你本人完成的操作：Vercel Git 集成（推荐主流程）
+## 4. 需要你本人完成的操作：Vercel Git 集成（以推荐的方式 A 为例）
 
 ### 前置准备（必须先把提交推到 GitHub）
 
@@ -65,30 +78,44 @@ cd talc-website
 git push origin main
 ```
 
-### 在 Vercel 控制台逐步操作（以推荐的方式 A 为例）
+### 在 Vercel 控制台逐步操作
 
-1. **登录 Vercel**：打开 <https://vercel.com>，用 GitHub 账号 `leipishu` 登录；首次使用时按提示安装 **Vercel GitHub App**，并授予访问 `Talc`（以及 `talc-website`）仓库的权限。
+1. **登录 Vercel**：打开 <https://vercel.com>，用 GitHub 账号 `leipishu` 登录；首次使用时按提示安装 **Vercel GitHub App**，并授予访问 `talc-website`（以及 `Talc`）仓库的权限。
 2. **新建项目**：点右上角 **Add New… → Project**。
-3. **选择仓库**：在 Import Git Repository 列表找到 **`leipishu/Talc`**，点 **Import**。
-   - 如果 Vercel 提示子模块权限，确保 GitHub App 对 `leipishu/talc-website` 也有读取权限（两个仓库都在 `leipishu` 名下且为 Public，一般直接可读）。
-4. **配置 Root Directory（最关键一步）**：
-   - 在 **Configure Project** 页面，找到 **Root Directory**，点旁边的 **Edit**；
-   - 在目录树里选中 **`talc-website`** 文件夹并确认（输入框最终显示 `talc-website`）。
-5. **核对构建设置**：选中 `talc-website` 后，Vercel 会自动识别 Framework Preset 为 **`VitePress`**。展开 **Build and Output Settings** 核对与根目录 `talc-website/vercel.json` 一致即可（不必手动覆盖，写在这里仅供核对）：
+3. **选择仓库**：在 Import Git Repository 列表找到 **`leipishu/talc-website`**，点 **Import**。
+4. **Root Directory 保持 `./`**：不要修改，也不要选成 `talc-website`（导入的已经是子模块仓本身）。
+5. **核对构建设置**：Vercel 会自动识别 Framework Preset 为 **`VitePress`**。展开 **Build and Output Settings** 核对与 `talc-website/vercel.json` 一致即可（不必手动覆盖，写在这里仅供核对）：
    - Framework Preset：`VitePress`
    - Install Command：`pnpm install --frozen-lockfile`
    - Build Command：`node scripts/build-site.mjs`
    - Output Directory：`.vitepress/dist`
-6. **检查 Node 版本**：展开 **Environment Variables** 不用填任何变量；如果构建日志提示 Node 版本过低，到部署后 **Project Settings → General → Node.js Version** 选择 `22.x`（仓库 `engines` 要求 `>=20`）。
-7. **点击 Deploy**：首次部署约需 2~5 分钟（要安装主仓依赖、打包 Talc 前端，再打 VitePress）。
-   - 若日志提示 `ERR_PNPM_IGNORED_BUILDS`（理论上 `talc-website/pnpm-workspace.yaml` 已配置 `allowBuilds.esbuild: true` 不会触发；若主仓安装阶段遇到，可在 Environment Variables 添加 `CI=true` 或告知我排查）。
+6. **检查 Node 版本**：Environment Variables 可以留空；如果构建日志提示 Node 版本过低，到 **Project Settings → General → Node.js Version** 选择 `22.x`（仓库 `engines` 要求 `>=20`）。如需把内嵌 Demo 固定到某个分支或 commit，可添加 `TALC_DEMO_REF`。
+7. **点击 Deploy**：首次部署约需 3~6 分钟（要克隆 `leipishu/Talc`、安装主仓与子模块两套依赖、打包 Talc 前端，再打 VitePress）。
+   - 若克隆 Talc 失败，先确认 `leipishu/Talc` 为 Public；若日志提示 `ERR_PNPM_IGNORED_BUILDS`，可在 Environment Variables 添加 `CI=true` 或告知我排查。
 8. **验收线上站点**：部署成功后打开分配的 `https://<project-name>.vercel.app`：
    - 首页向下滚动到 **LIVE DEMO「在浏览器里打开 Talc」**，确认内嵌工作台加载并显示晶体启动幕布消失；
    - 点击分段按钮切换 博客 / 笔记 / 简单，点击「切换为浅色外观」，点「新窗口打开 ↗」；
    - 访问 `/demo`、`/guide/`、`/modes/blog`、`/download` 检查链接与排版。
 9. **自定义域名（可选）**：如有域名，到 **Project Settings → Domains** 添加并按 Vercel 提示配置 DNS CNAME；没有的话用 `.vercel.app` 二级域名即可。
 
-> **若你选了方式 B（直接导入 `leipishu/talc-website`）**：第 3 步选 `leipishu/talc-website`，第 4 步 Root Directory 保持 `./`（不用改），其余步骤完全相同。可选 Environment Variables 里添加 `TALC_DEMO_REF`（例如固定到某个 commit SHA）。
+### 让主仓应用更新自动同步到官网（Deploy Hook，方式 A 建议配置）
+
+如果使用方式 A 且不配置本节，主仓 `src/` 更新后，线上内嵌 Demo 会停留在上一次官网构建时的 Talc 版本，直到下次 `talc-website` 有推送。
+
+**Vercel 侧（你本人操作）**：
+
+1. 打开项目 → **Settings → Git → Deploy Hooks**；
+2. 点 **Create Hook**：Hook Name 填 `talc-main-sync`，Git Branch 填 `main`，点 Create Hook；
+3. 复制生成的 Hook URL（形如 `https://api.vercel.com/v1/integrations/deploy/prj_xxx/xxx`）。
+
+**GitHub 侧（你本人操作）**：
+
+1. 打开主仓 `leipishu/Talc` → **Settings → Secrets and variables → Actions → Secrets**；
+2. 点 **New repository secret**：Name 填 `VERCEL_DEPLOY_HOOK`，Value 粘贴 Hook URL。
+
+之后主仓 main 上 `src/**`、`public/demo-preview/**`、`index.html`、`vite.config.*`、`package.json`、`pnpm-lock.yaml`、`tools/**` 变更时，`.github/workflows/website-sync.yml` 会 POST 该 Hook，Vercel 用 `talc-website` main 最新提交加 Talc main 最新源码重新构建上线。未配置该 Secret 时工作流只输出一条 notice 并成功退出，不会报红。
+
+> **若你选了方式 B（导入主仓并成功指定 Root Directory）**：不要配置 `VERCEL_DEPLOY_HOOK`，否则主仓一次 push 会触发两次部署。
 
 ---
 
@@ -99,7 +126,7 @@ git push origin main
 - `talc-website/.github/workflows/deploy.yml`（子模块仓自己的 `deploy` 工作流）；
 - `Talc` 主仓 `.github/workflows/website.yml` 里的 `deploy` job（手动触发时生效）。
 
-它们默认**不会自动部署**（只有手动 `workflow_dispatch` 或显式设置 `WEBSITE_AUTO_DEPLOY=true` 才运行）。如果你同时开了 Vercel Git 集成，日常推送由 Vercel 自动部署，**不建议再打开 `WEBSITE_AUTO_DEPLOY`**，否则会同一提交部署两次。
+它们默认**不会自动部署**（只有手动 `workflow_dispatch` 或显式设置 `WEBSITE_AUTO_DEPLOY=true` 才运行）。如果你同时开了 Vercel Git 集成（推荐），日常推送由 Vercel 自动部署，**不建议再打开 `WEBSITE_AUTO_DEPLOY`**，否则会同一提交部署两次；使用方式 A + `VERCEL_DEPLOY_HOOK` 时同理，也不要打开 `WEBSITE_AUTO_DEPLOY`。
 
 ### 需要你在 Vercel 页面获取的三项凭据
 
