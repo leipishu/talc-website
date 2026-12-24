@@ -61,7 +61,7 @@ pnpm run build
     custom.css              # 主题令牌覆盖（--talc-* 基色受一致性脚本门禁保护）与苹果式下拉/滚动动效
     components/             # BrandMark（无背景晶体）、BrandWordmark（官方花体字，内联矢量）、
                             # DemoEmbed（内嵌实时演示）、HomePage（首页）
-    layouts/                # TalcBlank（全宽布局）、TalcDoc（宽文档布局）
+    layouts/                # TalcBlank（全宽首页）、TalcDoc（文档阅读布局）、TalcWide（演示页，与首页同 1240px 版心）
     useLocale.ts            # 中英双语路径与语言判定
 public/brand/               # 官方资源：logo.svg（九切面应用图标）、crystal.svg（无背景晶体）、wordmark.svg（花体字）
 scripts/                    # 构建编排与本地双服务联调脚本
