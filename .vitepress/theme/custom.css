@@ -1,0 +1,358 @@
+/* Talc 官网自定义主题 —— 设计令牌对齐 src/styles/tokens.css。
+ * 下面 `--talc-*` 的 8 个基色由 tools/check-demo-consistency.mjs 与 tokens.css 逐项比对：
+ * 应用改主色或背景基色时 CI 会失败，提醒同步此处，保证官网视觉与应用永远同套皮肤。 */
+
+:root {
+  --talc-accent-base: #5e7a66;
+  --talc-dark-bg-win: #1b1b1d;
+  --talc-dark-bg-bar: #232325;
+  --talc-dark-bg-canvas: #1c1c1e;
+  --talc-dark-text-1: #f5f5f7;
+  --talc-light-bg-win: #e7e7e9;
+  --talc-light-bg-canvas: #ffffff;
+  --talc-light-text-1: #1d1d1f;
+
+  --talc-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --talc-radius-sm: 5px;
+  --talc-radius-md: 8px;
+  --talc-radius-lg: 10px;
+  --talc-radius-xl: 14px;
+
+  --vp-font-family-base:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --vp-font-family-mono:
+    "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, "Sarasa Mono SC", monospace;
+  --vp-nav-height: 60px;
+  --vp-sidebar-width: 272px;
+  --vp-layout-max-width: 1440px;
+
+  --vp-c-brand-1: #52705c;
+  --vp-c-brand-2: #5e7a66;
+  --vp-c-brand-3: #6c8a74;
+  --vp-c-brand-soft: rgba(94, 122, 102, 0.13);
+
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f6f7f6;
+  --vp-c-bg-elv: #f1f3f1;
+  --vp-c-bg-soft: #f5f6f5;
+  --vp-c-border: rgba(0, 0, 0, 0.09);
+  --vp-c-divider: rgba(0, 0, 0, 0.08);
+  --vp-c-gutter: rgba(0, 0, 0, 0.08);
+
+  --vp-c-text-1: var(--talc-light-text-1);
+  --vp-c-text-2: #56565c;
+  --vp-c-text-3: #85858c;
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-bg: var(--talc-accent-base);
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-hover-bg: #6c8a74;
+
+  --vp-code-bg: rgba(94, 122, 102, 0.09);
+  --vp-code-color: #3e5948;
+}
+
+.dark {
+  --vp-c-brand-1: #93b29a;
+  --vp-c-brand-2: #7da287;
+  --vp-c-brand-3: #5e7a66;
+  --vp-c-brand-soft: rgba(147, 178, 154, 0.15);
+
+  --vp-c-bg: #161618;
+  --vp-c-bg-alt: #131315;
+  --vp-c-bg-elv: var(--talc-dark-bg-bar);
+  --vp-c-bg-soft: var(--talc-dark-bg-win);
+  --vp-c-border: rgba(255, 255, 255, 0.085);
+  --vp-c-divider: rgba(255, 255, 255, 0.075);
+  --vp-c-gutter: rgba(255, 255, 255, 0.08);
+
+  --vp-c-text-1: var(--talc-dark-text-1);
+  --vp-c-text-2: #a1a1a6;
+  --vp-c-text-3: #6e6e73;
+
+  --vp-code-bg: rgba(147, 178, 154, 0.12);
+  --vp-code-color: #b9d4bf;
+
+  --vp-nav-bg-color: rgba(28, 28, 30, 0.82);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-feature-settings: "cv02", "cv03";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── 顶栏 / 侧栏 / 底部 ────────────────────────────────── */
+.VPNavBar .wrapper,
+.VPNavScreen {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.VPNavBarTitle .title {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.VPNavBarTitle .logo {
+  border-radius: 7px;
+}
+
+.VPNavBarMenuLink,
+.VPNavBarMenuGroup .text {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.VPSidebarItem .item .link .text {
+  font-size: 13px;
+}
+
+.VPSidebarItem.is-active > .item .text {
+  color: var(--vp-c-brand-1);
+}
+
+.VPSidebarItem .item .link:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.VPDocAsideOutline .outline-link {
+  font-size: 12px;
+}
+
+/* ── 自有布局容器 ─────────────────────────────────────── */
+.talc-blank-layout {
+  width: 100%;
+  min-height: calc(100vh - var(--vp-nav-height));
+}
+
+.talc-doc-layout {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 44px 28px 72px;
+}
+
+.talc-doc-article {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+/* ── 正文排版（覆盖 .vp-doc） ─────────────────────────── */
+.vp-doc h1,
+.talc-doc-article h1 {
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.vp-doc h2,
+.talc-doc-article h2 {
+  letter-spacing: -0.015em;
+  font-weight: 650;
+  border-top-color: var(--vp-c-divider);
+}
+
+.vp-doc h3,
+.talc-doc-article h3 {
+  font-weight: 650;
+}
+
+.vp-doc p,
+.vp-doc li,
+.talc-doc-article p,
+.talc-doc-article li {
+  line-height: 1.85;
+}
+
+.vp-doc a,
+.talc-doc-article a {
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.vp-doc a:hover,
+.talc-doc-article a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vp-doc blockquote,
+.talc-doc-article blockquote {
+  border-left: 3px solid var(--talc-accent-base);
+  background: var(--vp-c-brand-soft);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 18px;
+  margin: 20px 0;
+}
+
+.vp-doc blockquote > p,
+.talc-doc-article blockquote > p {
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc div[class*="language-"],
+.talc-doc-article div[class*="language-"] {
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-border);
+}
+
+.vp-doc code,
+.talc-doc-article code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.88em;
+  border-radius: 5px;
+}
+
+.vp-doc table,
+.talc-doc-article table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 22px 0;
+  font-size: 13.5px;
+}
+
+.vp-doc th,
+.talc-doc-article th {
+  background: var(--vp-c-bg-soft);
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid var(--vp-c-border);
+}
+
+.vp-doc th,
+.vp-doc td,
+.talc-doc-article th,
+.talc-doc-article td {
+  padding: 10px 14px;
+  border-right: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc th:last-child,
+.vp-doc td:last-child {
+  border-right: none;
+}
+
+.vp-doc tr + tr td {
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc tr:nth-child(2n) {
+  background: transparent;
+}
+
+.vp-doc tbody tr:hover {
+  background: var(--vp-c-bg-soft);
+}
+
+/* VitePress 自定义容器染色 */
+.vp-doc .custom-block.tip,
+.vp-doc .custom-block.info {
+  border-color: rgba(94, 122, 102, 0.4);
+  background-color: rgba(94, 122, 102, 0.08);
+  border-radius: 10px;
+}
+
+.vp-doc .custom-block.tip .custom-block-title,
+.vp-doc .custom-block.info .custom-block-title {
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc .custom-block.warning {
+  border-radius: 10px;
+}
+
+.vp-doc .custom-block {
+  border-radius: 10px;
+  margin: 20px 0;
+}
+
+/* 代码组 tab */
+.vp-code-group .tabs {
+  border-radius: 10px 10px 0 0;
+}
+
+.vp-code-group + div[class*="language-"],
+.vp-code-group div[class*="language-"] {
+  border-radius: 0 0 10px 10px;
+}
+
+/* 按钮圆角统一 */
+.VPButton,
+.VPNavBarAppearance .VPSwitch {
+  border-radius: 9px;
+}
+
+.VPMenu .VPMenuLink .text {
+  font-size: 13px;
+}
+
+/* 下载页占位样式 */
+.talc-download-empty {
+  min-height: calc(100vh - var(--vp-nav-height) - 120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px 72px;
+}
+
+.talc-download-empty__card {
+  width: 100%;
+  max-width: 640px;
+  padding: 48px 44px;
+  border-radius: 18px;
+  border: 1px solid var(--vp-c-border);
+  background: var(--vp-c-bg-soft);
+  text-align: center;
+}
+
+.talc-download-empty__mark {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--vp-c-brand-soft);
+}
+
+.talc-download-empty h1 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+
+.talc-download-empty__badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  margin-bottom: 20px;
+}
+
+.talc-download-empty p {
+  color: var(--vp-c-text-2);
+  font-size: 14.5px;
+  line-height: 1.85;
+  margin: 8px 0;
+}
+
+.talc-download-empty__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
