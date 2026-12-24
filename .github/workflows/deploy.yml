@@ -1,0 +1,114 @@
+name: deploy
+
+# 独立部署 Action（Vercel CLI 预构建部署）。
+# 默认不会自动部署：只有手动 workflow_dispatch，或在仓库 Settings → Secrets and variables → Actions → Variables
+# 里显式设置 `WEBSITE_AUTO_DEPLOY = true` 后，push 到 main 才会自动触发。
+# 若你已在 Vercel 控制台开启 Git 集成（推荐），日常推送会自动部署，无需开启这个开关，避免重复部署。
+# 所需配置详见 docs-site/deployment/vercel.md（或仓库根 README）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "部署目标环境"
+        type: choice
+        options: [preview, production]
+        default: production
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: talc-website-vercel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy-vercel
+    if: github.event_name == 'workflow_dispatch' || vars.WEBSITE_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'website-production' || 'website-preview' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: checkout Talc source for embedded demo
+        uses: actions/checkout@v7
+        with:
+          repository: leipishu/Talc
+          ref: ${{ vars.TALC_DEMO_REF || 'main' }}
+          path: .talc-src
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: check required Vercel credentials
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::缺少 ${name}。请在仓库 Settings → Secrets and variables → Actions 中添加（VERCEL_TOKEN 放 Secrets，后两项放 Variables）。"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+
+      - name: install website deps
+        run: pnpm install --frozen-lockfile
+
+      - name: install Talc app deps
+        working-directory: .talc-src
+        run: pnpm install --frozen-lockfile
+
+      - name: pull Vercel project settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.target == 'production' }}" = "true" ]; then
+            pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          else
+            pnpm dlx vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          fi
+
+      - name: build with Vercel prebuilt
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          TALC_SOURCE_DIR: ${{ github.workspace }}/.talc-src
+        run: |
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.target == 'production' }}" = "true" ]; then
+            pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+          else
+            pnpm dlx vercel@latest build --token="$VERCEL_TOKEN"
+          fi
+
+      - name: deploy prebuilt output
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.target == 'production' }}" = "true" ]; then
+            URL=$(pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          else
+            URL=$(pnpm dlx vercel@latest deploy --prebuilt --token="$VERCEL_TOKEN")
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $URL"

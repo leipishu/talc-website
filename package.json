@@ -1,0 +1,25 @@
+{
+  "name": "talc-website",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vitepress dev --host 127.0.0.1 --port 5174 --strictPort",
+    "dev:proxy-demo": "node scripts/dev-with-demo.mjs",
+    "build": "node scripts/build-site.mjs",
+    "build:docs": "vitepress build",
+    "preview": "vitepress preview --host 127.0.0.1 --port 4174 --strictPort",
+    "typecheck": "tsc --noEmit -p .vitepress/tsconfig.json"
+  },
+  "dependencies": {
+    "vitepress": "1.6.4",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

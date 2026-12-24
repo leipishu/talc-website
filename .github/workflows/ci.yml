@@ -1,0 +1,87 @@
+name: ci
+
+# talc-website 子模块仓库自身的独立 CI（与应用主仓 leipishu/Talc 的 CI 互不耦合）。
+# 每次 PR 或 push 到 main：
+#   1. 同时拉取最新的 Talc 应用源码（默认 main 分支）；
+#   2. 跑应用侧的 Demo 静态契约检查与无头浏览器运行时冒烟，确保官网内嵌包与最新应用样式/功能一致；
+#   3. 完整构建 VitePress + 内嵌 Demo 产物并校验关键页面。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: talc-website-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: website-build-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: checkout Talc source for embedded demo
+        uses: actions/checkout@v7
+        with:
+          repository: leipishu/Talc
+          ref: ${{ vars.TALC_DEMO_REF || 'main' }}
+          path: .talc-src
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: install website deps
+        run: pnpm install --frozen-lockfile
+
+      - name: install Talc app deps
+        working-directory: .talc-src
+        run: pnpm install --frozen-lockfile
+
+      - name: demo consistency static check
+        working-directory: .talc-src
+        env:
+          TALC_WEBSITE_DIR: ${{ github.workspace }}
+        run: node tools/check-demo-consistency.mjs
+
+      - name: demo consistency runtime smoke
+        working-directory: .talc-src
+        env:
+          TALC_DEMO_BASE: /demo-app/
+        run: node tools/demo-smoke.mjs
+
+      - name: build full website
+        env:
+          TALC_SOURCE_DIR: ${{ github.workspace }}/.talc-src
+        run: node scripts/build-site.mjs
+
+      - name: verify build artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIST=.vitepress/dist
+          test -f "$DIST/index.html"
+          test -f "$DIST/demo.html" || test -f "$DIST/demo/index.html"
+          test -f "$DIST/demo-app/index.html"
+          test -f "$DIST/demo-app/demo-preview/index.html"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: talc-website-dist
+          path: .vitepress/dist/
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// 官网生产构建编排（本地、GitHub Actions、Vercel 三处共用同一个脚本）：
+//   1. 解析 Talc 应用源码目录（优先当前仓库父目录的子模块宿主 checkout，其次显式 env，最后按需浅克隆）；
+//   2. 确保应用前端依赖已安装，以子路径 base（默认 /demo-app/）构建内嵌演示包；
+//   3. 构建 VitePress 站点；
+//   4. 把内嵌演示包原样合并进 `.vitepress/dist/demo-app/`，使 `/demo` 与首页内嵌区块完全同源 iframe 可用。
+
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const SITE_DIR = resolve(SCRIPT_DIR, "..");
+const CACHE_DIR = join(SITE_DIR, ".cache");
+const DEMO_OUT = join(CACHE_DIR, "demo-app");
+
+let DEMO_BASE =
+  process.env.TALC_DEMO_BASE ||
+  (process.env.VP_BASE && process.env.VP_BASE !== "/"
+    ? `${process.env.VP_BASE.replace(/\/+$/, "")}/demo-app/`
+    : "/demo-app/");
+if (!DEMO_BASE.startsWith("/")) DEMO_BASE = `/${DEMO_BASE}`;
+if (!DEMO_BASE.endsWith("/")) DEMO_BASE = `${DEMO_BASE}/`;
+
+function isTalcRoot(dir) {
+  if (!dir || !existsSync(join(dir, "package.json"))) return false;
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    return (
+      pkg.name === "talc" &&
+      existsSync(join(dir, "src/main.tsx")) &&
+      existsSync(join(dir, "vite.config.ts"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function run(command, args, options = {}) {
+  const { shell = false, ...rest } = options;
+  const result = spawnSync(command, args, {
+    stdio: "inherit",
+    shell,
+    ...rest,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Error(`命令失败（exit=${result.status}）：${command} ${args.join(" ")}`);
+}
+
+function runPnpm(args, cwd) {
+  run("pnpm", args, { cwd, shell: process.platform === "win32" });
+}
+
+function readPinnedRef() {
+  if (process.env.TALC_DEMO_REF) return process.env.TALC_DEMO_REF;
+  const pinFile = join(SITE_DIR, ".talc-demo-ref");
+  if (existsSync(pinFile)) return readFileSync(pinFile, "utf8").trim() || "main";
+  return "main";
+}
+
+function cloneOrUpdateTalc(ref) {
+  const repoUrl = process.env.TALC_REPO_URL || "https://github.com/leipishu/Talc.git";
+  const target = join(CACHE_DIR, "talc-source");
+  mkdirSync(CACHE_DIR, { recursive: true });
+  if (existsSync(join(target, ".git"))) {
+    run("git", ["fetch", "--depth", "1", "origin", ref], { cwd: target });
+    run("git", ["checkout", "--detach", "FETCH_HEAD"], { cwd: target });
+    return target;
+  }
+  try {
+    run("git", ["clone", "--depth", "1", "--branch", ref, repoUrl, target], { cwd: SITE_DIR });
+  } catch {
+    // ref 可能是具体 commit SHA：--branch 不支持 SHA，退化为 clone 后 checkout
+    run("git", ["clone", "--filter=blob:none", repoUrl, target], { cwd: SITE_DIR });
+    run("git", ["checkout", "--detach", ref], { cwd: target });
+  }
+  return target;
+}
+
+export function resolveTalcRoot() {
+  const explicit = process.env.TALC_SOURCE_DIR
+    ? isAbsolute(process.env.TALC_SOURCE_DIR)
+      ? process.env.TALC_SOURCE_DIR
+      : resolve(SITE_DIR, process.env.TALC_SOURCE_DIR)
+    : "";
+  const candidates = [explicit, resolve(SITE_DIR, ".."), resolve(SITE_DIR, "../..")];
+  for (const candidate of candidates) {
+    if (isTalcRoot(candidate)) return candidate;
+  }
+  return cloneOrUpdateTalc(readPinnedRef());
+}
+
+export function ensureTalcDeps(talcRoot) {
+  if (existsSync(join(talcRoot, "node_modules/vite/package.json"))) return;
+  console.log(`[build-site] 安装应用前端依赖：${talcRoot}`);
+  runPnpm(["install", "--frozen-lockfile"], talcRoot);
+}
+
+function buildEmbeddedDemo(talcRoot) {
+  console.log(`[build-site] 以 base=${DEMO_BASE} 构建内嵌 Demo（源码：${talcRoot}）`);
+  const viteBin = join(talcRoot, "node_modules/vite/bin/vite.js");
+  run(process.execPath, [viteBin, "build", "--outDir", DEMO_OUT, "--emptyOutDir"], {
+    cwd: talcRoot,
+    env: { ...process.env, TALC_DEMO_BASE: DEMO_BASE },
+  });
+}
+
+function buildVitePress() {
+  console.log("[build-site] 构建 VitePress 站点…");
+  const bin = join(SITE_DIR, "node_modules/vitepress/bin/vitepress.js");
+  run(process.execPath, [bin, "build", "."], { cwd: SITE_DIR });
+}
+
+function mergeDemoIntoSite() {
+  const siteDist = join(SITE_DIR, ".vitepress/dist");
+  const demoDest = join(siteDist, "demo-app");
+  cpSync(DEMO_OUT, demoDest, { recursive: true });
+  writeFileSync(join(siteDist, ".nojekyll"), "");
+  const demoIndex = join(demoDest, "index.html");
+  const previewIndex = join(demoDest, "demo-preview/index.html");
+  if (!existsSync(demoIndex) || !existsSync(previewIndex)) {
+    throw new Error("合并内嵌 Demo 后缺少 demo-app/index.html 或 demo-preview/index.html");
+  }
+  console.log(`[build-site] 完成：内嵌 Demo 已合并到 ${demoDest}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const talcRoot = resolveTalcRoot();
+    ensureTalcDeps(talcRoot);
+    buildEmbeddedDemo(talcRoot);
+    buildVitePress();
+    mergeDemoIntoSite();
+  } catch (error) {
+    console.error(`[build-site] 失败：${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+}
