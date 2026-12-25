@@ -1,0 +1,19 @@
+[
+  {
+    "tag": "v0.1.0-alpha-1",
+    "version": "0.1.0-alpha-1",
+    "name": "Talc v0.1.0-alpha-1",
+    "channel": "alpha",
+    "isPrerelease": true,
+    "publishedAt": "2026-12-25T09:34:30Z",
+    "htmlUrl": "https://github.com/leipishu/Talc/releases/tag/v0.1.0-alpha-1",
+    "body": "- 统一版本号来源：根目录 version.json 一处修改，自动同步全部清单与前端关于页\n- 当前配置：version=0.1.0，isBetaAlpha=A，BetaAlphaVersion=1 → 版本号 0.1.0-alpha-1\n- 验证关于页 Alpha 1 胶囊样式（琥珀色圆角胶囊，自动适配深浅主题）\n- 验证从本提交正文生成 Release 说明、自动创建 tag v0.1.0-alpha-1，并构建上传 Windows 安装包\n",
+    "winHtml": "https://github.com/leipishu/Talc/releases/download/v0.1.0-alpha-1/Talc_0.1.0-alpha-1_x64-setup.exe",
+    "winHtmlName": "Talc_0.1.0-alpha-1_x64-setup.exe",
+    "winHtmlSize": 9440768,
+    "winNsis": "https://github.com/leipishu/Talc/releases/download/v0.1.0-alpha-1/Talc_0.1.0-alpha-1_x64-nsis-setup.exe",
+    "winNsisName": "Talc_0.1.0-alpha-1_x64-nsis-setup.exe",
+    "winNsisSize": 6282925,
+    "sha256": "https://github.com/leipishu/Talc/releases/download/v0.1.0-alpha-1/SHA256SUMS.txt"
+  }
+]

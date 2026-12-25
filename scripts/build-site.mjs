@@ -131,6 +131,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const talcRoot = resolveTalcRoot();
     ensureTalcDeps(talcRoot);
     buildEmbeddedDemo(talcRoot);
+    // 拉取 GitHub Releases 快照（内部已容错，失败时沿用本地快照不中断构建）。
+    run(process.execPath, [join(SITE_DIR, "scripts", "fetch-releases.mjs")], { cwd: SITE_DIR });
     buildVitePress();
     mergeDemoIntoSite();
   } catch (error) {

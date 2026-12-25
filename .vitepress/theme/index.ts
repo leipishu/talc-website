@@ -4,6 +4,8 @@ import BrandMark from "./components/BrandMark.vue";
 import BrandWordmark from "./components/BrandWordmark.vue";
 import DemoEmbed from "./components/DemoEmbed.vue";
 import HomePage from "./components/HomePage.vue";
+import DownloadView from "./components/DownloadView.vue";
+import ChangelogView from "./components/ChangelogView.vue";
 import TalcBlank from "./layouts/TalcBlank.vue";
 import TalcDoc from "./layouts/TalcDoc.vue";
 import TalcWide from "./layouts/TalcWide.vue";
@@ -21,5 +23,7 @@ export default {
     app.component("BrandWordmark", BrandWordmark);
     app.component("DemoEmbed", DemoEmbed);
     app.component("HomePage", HomePage);
+    app.component("DownloadView", DownloadView);
+    app.component("ChangelogView", ChangelogView);
   },
 };

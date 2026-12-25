@@ -16,6 +16,7 @@ const COPY = {
       { label: "三种模式", link: "/modes/blog" },
       { label: "在线演示", link: "/demo" },
       { label: "下载", link: "/download" },
+      { label: "更新日志", link: "/changelog" },
     ],
     declaudeTitle: "DECLAUDE 强制政策",
     declaudeDesc:
@@ -30,6 +31,7 @@ const COPY = {
       { label: "Modes", link: "/modes/blog" },
       { label: "Live demo", link: "/demo" },
       { label: "Download", link: "/download" },
+      { label: "Changelog", link: "/changelog" },
     ],
     declaudeTitle: "DECLAUDE Policy",
     declaudeDesc:

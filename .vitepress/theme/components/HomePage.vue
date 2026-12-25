@@ -120,10 +120,10 @@ const COPY = {
       },
     ],
     more: "了解更多 →",
-    ctaTitle: "先在浏览器里试试，再决定要不要装进电脑",
-    ctaDesc: "桌面版尚未发布安装包，你可以直接运行源码，或在在线演示里把三种模式完整点一遍。",
+    ctaTitle: "先在浏览器里试试，也可以直接下载桌面版",
+    ctaDesc: "Windows x64 安装包已在 GitHub Releases 提供下载，支持选择正式版或叠加 Beta / Alpha 通道。",
     ctaBandDemo: "打开完整演示页",
-    ctaDownload: "查看下载状态",
+    ctaDownload: "前往下载桌面版",
   },
   en: {},
   en: {
@@ -228,11 +228,11 @@ const COPY = {
       },
     ],
     more: "Learn more →",
-    ctaTitle: "Try it in the browser first",
+    ctaTitle: "Try it in the browser, or download the desktop app",
     ctaDesc:
-      "No installer has been released yet. Run from source, or explore all three modes in the live demo right now.",
+      "Windows x64 installers are available on GitHub Releases, with optional Beta and Alpha preview channels.",
     ctaBandDemo: "Open the full demo",
-    ctaDownload: "Check download status",
+    ctaDownload: "Download desktop app",
   },
 };
 

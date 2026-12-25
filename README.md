@@ -62,14 +62,18 @@ pnpm run build
     components/             # BrandMark（无背景晶体）、BrandWordmark（官方花体字，内联矢量）、
                             # DemoEmbed（内嵌实时演示）、HomePage（首页）、
                             # CompareWidget + EditorIcon（互动对比：左侧 Talc、右侧选择、下方结果与图标）、
-                            # SiteFooter（全站页脚：宣传标语 + DECLAUDE 声明）、UiIcon（内联实心图标）
+                            # SiteFooter（全站页脚：宣传标语 + DECLAUDE 声明）、UiIcon（内联实心图标）、
+                            # DownloadView（下载页：GitHub 直链 + Alpha/Beta 勾选最新版 + Alpha 确认弹窗）、
+                            # ChangelogView（更新日志）、AlphaDownloadConfirm（Alpha 下载确认弹窗）
     layouts/                # TalcBlank（全宽首页）、TalcDoc（文档阅读布局）、TalcWide（演示页，与首页同 1240px 版心）
     useLocale.ts            # 中英双语路径与语言判定
+    releaseModel.ts         # 版本通道/semver 排序/开关过滤纯函数（附 releaseModel.test.mjs 单测）
+  releases.json             # 构建前由 scripts/fetch-releases.mjs 写入的 GitHub Releases 快照
 public/brand/               # 官方资源：logo.svg（九切面应用图标）、crystal.svg（无背景晶体）、wordmark.svg（花体字）
-scripts/                    # 构建编排与本地双服务联调脚本
+scripts/                    # 构建编排（build-site.mjs 先刷新 releases 快照）、本地联调与快照拉取脚本
 guide/ modes/ features/     # 中文使用文档
 en/                         # 英文站点与完整英文文档（/en/，内嵌 Demo 自动切换英文 UI）
-index.md demo.md download.md
+index.md demo.md download.md changelog.md   # 中文站根页面；对应英文页在 en/ 下（download.md / changelog.md）
 docs/vercel.md              # Vercel 与 CI/CD 部署操作手册（不参与页面构建）
 ```
 
