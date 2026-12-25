@@ -6,7 +6,7 @@
 //   4. 把内嵌演示包原样合并进 `.vitepress/dist/demo-app/`，使 `/demo` 与首页内嵌区块完全同源 iframe 可用。
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -60,23 +60,48 @@ function readPinnedRef() {
   return "main";
 }
 
-function cloneOrUpdateTalc(ref) {
-  const repoUrl = process.env.TALC_REPO_URL || "https://github.com/leipishu/Talc.git";
-  const target = join(CACHE_DIR, "talc-source");
-  mkdirSync(CACHE_DIR, { recursive: true });
-  if (existsSync(join(target, ".git"))) {
-    run("git", ["fetch", "--depth", "1", "origin", ref], { cwd: target });
-    run("git", ["checkout", "--detach", "FETCH_HEAD"], { cwd: target });
-    return target;
-  }
+function clearCachedSource(target) {
+  // Vercel 等带构建缓存的平台会把 .cache 带回下一次构建，但可能不含 .git 或只留下半成品目录；
+  // 直接 clone 会报 destination path already exists，必须先清理残留再克隆。
+  rmSync(target, { recursive: true, force: true });
+}
+
+/** 在缓存源码目录内执行 git：设置 GIT_CEILING_DIRECTORIES 防止 .git 损坏时向上越界到宿主仓库。 */
+function gitInCachedSource(args, target) {
+  run("git", args, {
+    cwd: target,
+    env: { ...process.env, GIT_CEILING_DIRECTORIES: CACHE_DIR },
+  });
+}
+
+function cloneFreshTalc(ref, repoUrl, target) {
+  clearCachedSource(target);
   try {
     run("git", ["clone", "--depth", "1", "--branch", ref, repoUrl, target], { cwd: SITE_DIR });
   } catch {
     // ref 可能是具体 commit SHA：--branch 不支持 SHA，退化为 clone 后 checkout
+    clearCachedSource(target);
     run("git", ["clone", "--filter=blob:none", repoUrl, target], { cwd: SITE_DIR });
-    run("git", ["checkout", "--detach", ref], { cwd: target });
+    gitInCachedSource(["checkout", "--detach", ref], target);
   }
   return target;
+}
+
+export function cloneOrUpdateTalc(ref) {
+  const repoUrl = process.env.TALC_REPO_URL || "https://github.com/leipishu/Talc.git";
+  const target = join(CACHE_DIR, "talc-source");
+  mkdirSync(CACHE_DIR, { recursive: true });
+  if (existsSync(join(target, ".git"))) {
+    try {
+      gitInCachedSource(["fetch", "--depth", "1", "origin", ref], target);
+      gitInCachedSource(["checkout", "--detach", "FETCH_HEAD"], target);
+      return target;
+    } catch {
+      // 缓存仓库损坏或远端 ref 不可用：清理后走全新克隆
+      console.warn("[build-site] 缓存的应用源码仓库不可用，清理后重新克隆。");
+    }
+  }
+  return cloneFreshTalc(ref, repoUrl, target);
 }
 
 export function resolveTalcRoot() {
